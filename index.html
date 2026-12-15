@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Không gian của tôi</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ĐĂNG NHẬP / ĐĂNG KÝ -->
+<div id="auth" class="auth hidden">
+  <aside class="brand">
+    <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+    <div class="brand-in">
+      <div class="logo">✦</div>
+      <h1>Không gian<br>của riêng tôi</h1>
+      <p>Học tập, giải trí và công việc gói gọn trong một nơi.</p>
+      <ul><li>📚 Học tập</li><li>🎮 Giải trí</li><li>💼 Công việc</li></ul>
+    </div>
+  </aside>
+  <section class="formside">
+    <div class="box">
+      <div class="seg">
+        <button id="tabLogin" class="on" type="button">Đăng nhập</button>
+        <button id="tabSignup" type="button">Đăng ký</button>
+      </div>
+      <h2 id="authTitle">Chào mừng trở lại</h2>
+      <p class="muted" id="authSub">Đăng nhập để tiếp tục.</p>
+      <form id="authForm" novalidate>
+        <label id="nameWrap" class="hidden">Tên hiển thị
+          <input id="name" type="text" placeholder="Ví dụ: Minh" autocomplete="name">
+        </label>
+        <label>Email
+          <input id="email" type="email" placeholder="ban@gmail.com" autocomplete="email" required>
+        </label>
+        <label>Mật khẩu
+          <span class="pw"><input id="pass" type="password" placeholder="Ít nhất 6 ký tự" autocomplete="current-password" required>
+          <button type="button" id="eye" aria-label="Hiện mật khẩu">👁</button></span>
+        </label>
+        <div id="msg" class="msg" role="alert"></div>
+        <button id="submit" class="primary" type="submit">Đăng nhập</button>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- ỨNG DỤNG -->
+<div id="app" class="app hidden">
+  <nav class="side">
+    <div class="side-logo"><span>✦</span> Của tôi</div>
+    <div id="nav" class="navlist"></div>
+    <div class="me">
+      <div class="avatar" id="avatar">?</div>
+      <div class="me-t"><b id="meName"></b><small id="meMail"></small></div>
+      <button id="logout" title="Đăng xuất" aria-label="Đăng xuất">⎋</button>
+    </div>
+  </nav>
+  <main id="view" class="view"></main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
