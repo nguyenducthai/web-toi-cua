@@ -1,18 +1,18 @@
-/* ===== Cấu hình các tab & game: thêm mục mới vào 2 mảng này là xong ===== */
+/* ===== Cấu hình các tab & game: thêm mục mới vào 2 mảng này là xong (icon lấy từ js/icons.js) ===== */
 const TABS = [
-  { id: 'overview', icon: '🏠', name: 'Tổng quan' },
-  { id: 'study', icon: '📚', name: 'Học tập', desc: 'Ghi chú, lịch học, bài tập', soon: true },
-  { id: 'fun',   icon: '🎮', name: 'Giải trí', desc: 'Các trò chơi nhỏ' },
-  { id: 'work',  icon: '💼', name: 'Công việc', desc: 'Việc cần làm, dự án', soon: true }
+  { id: 'overview', icon: 'overview', name: 'Tổng quan' },
+  { id: 'study', icon: 'study', name: 'Học tập', desc: 'Ghi chú, lịch học, bài tập', soon: true },
+  { id: 'fun',   icon: 'fun', name: 'Giải trí', desc: 'Các trò chơi nhỏ' },
+  { id: 'work',  icon: 'work', name: 'Công việc', desc: 'Việc cần làm, dự án', soon: true }
 ];
 const GAMES = [
-  { id: 'noi-tu', icon: '🔗', name: 'Nối Từ', desc: 'Nối từ tiếng Việt với Bot', url: 'games/noi-tu/index.html' }
+  { id: 'noitu', icon: 'noitu', name: 'Nối Từ', desc: 'Chơi với Bot hoặc tạo phòng cùng bạn bè' }
 ];
 
 const $ = s => document.querySelector(s);
 const CFG = window.APP_CONFIG || {};
 const configured = CFG.url && !CFG.url.includes('TEN-DU-AN') && CFG.key && !CFG.key.includes('DAN_');
-const sb = configured ? supabase.createClient(CFG.url, CFG.key) : null;
+const sb = configured ? supabase.createClient(new URL(CFG.url.trim()).origin, CFG.key.trim()) : null;
 let user = null, openGame = null, mode = 'login';
 
 /* ---------- Đăng nhập / Đăng ký ---------- */
@@ -67,51 +67,55 @@ async function submit(ev) {
 }
 
 /* ---------- Giao diện chính ---------- */
+let pendingRoom = null;
 const displayName = u => (u.user_metadata && u.user_metadata.full_name) || u.email.split('@')[0];
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
 function renderNav(cur) {
-  $('#nav').innerHTML = TABS.map(t =>
-    `<a href="#${t.id}" class="${t.id === cur ? 'on' : ''}"><span>${t.icon}</span>${t.name}</a>`).join('');
+  const inFun = cur === 'fun' || GAMES.some(g => g.id === cur);
+  $('#nav').innerHTML = TABS.map(t => {
+    let h = `<a href="#${t.id}" class="${t.id === cur ? 'on' : ''}"><span class="ni">${ICON[t.icon]}</span>${t.name}</a>`;
+    if (t.id === 'fun' && inFun) h += GAMES.map(g =>
+      `<a href="#${g.id}" class="sub ${g.id === cur ? 'on' : ''}"><span class="ni">${ICON[g.icon]}</span>${g.name}</a>`).join('');
+    return h;
+  }).join('');
 }
 function tile(t) {
-  return `<a class="tile" href="#${t.id}"><div class="ic">${t.icon}</div><b>${t.name}</b><small>${t.desc}</small>${t.soon ? '<br><span class="tag">Sắp có</span>' : ''}</a>`;
+  return `<a class="tile" href="#${t.id}"><div class="ic">${ICON[t.icon]}</div><b>${t.name}</b><small>${t.desc}</small>${t.soon ? '<br><span class="tag">Sắp có</span>' : ''}</a>`;
 }
 function route() {
   if (!user) return;
   const id = location.hash.slice(1) || 'overview';
+  const v = $('#view'), g = GAMES.find(x => x.id === id);
+  if (!g) NoiTu.unmount();
+  if (g) {                                   // màn hình game
+    renderNav(g.id);
+    NoiTu.mount(v, sb, user, displayName(user), pendingRoom);
+    pendingRoom = null;
+    return;
+  }
   const t = TABS.find(x => x.id === id) || TABS[0];
-  if (t.id !== 'fun') openGame = null;
   renderNav(t.id);
-  const v = $('#view');
   if (t.id === 'overview') {
     v.innerHTML = `<h2>Xin chào, ${esc(displayName(user))} 👋</h2><p class="muted">Chọn một khu vực để bắt đầu.</p>
       <div class="grid">${TABS.filter(x => x.id !== 'overview').map(tile).join('')}</div>`;
   } else if (t.id === 'fun') {
-    if (openGame) {
-      const g = GAMES.find(x => x.id === openGame);
-      v.innerHTML = `<button class="back" id="back">← Tất cả game</button><iframe class="frame" src="${g.url}" title="${g.name}"></iframe>`;
-      $('#back').onclick = () => { openGame = null; route(); };
-    } else {
-      v.innerHTML = `<h2>🎮 Giải trí</h2><p class="muted">Chọn một game để chơi.</p>
-        <div class="grid">${GAMES.map(g => `<button class="tile" data-g="${g.id}"><div class="ic">${g.icon}</div><b>${g.name}</b><small>${g.desc}</small></button>`).join('')}</div>`;
-      v.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { openGame = b.dataset.g; route(); });
-    }
+    v.innerHTML = `<h2>${ICON.fun} Giải trí</h2><p class="muted">Chọn một game để chơi.</p><div class="grid">${GAMES.map(tile).join('')}</div>`;
   } else {
-    v.innerHTML = `<h2>${t.icon} ${t.name}</h2><p class="muted">${t.desc}</p><div class="soon">Khu vực này đang được xây dựng 🚧</div>`;
+    v.innerHTML = `<h2>${ICON[t.icon]} ${t.name}</h2><p class="muted">${t.desc}</p><div class="soon">Khu vực này đang được xây dựng 🚧</div>`;
   }
 }
 function showApp(u) {
+  const same = user && u && user.id === u.id;   // làm mới token không được kick người chơi khỏi phòng
   user = u;
-  const logged = !!u;
-  $('#auth').classList.toggle('hidden', logged);
-  $('#app').classList.toggle('hidden', !logged);
-  if (logged) {
+  $('#auth').classList.toggle('hidden', !!u);
+  $('#app').classList.toggle('hidden', !u);
+  if (u) {
     $('#meName').textContent = displayName(u);
     $('#meMail').textContent = u.email;
     $('#avatar').textContent = displayName(u).charAt(0).toUpperCase();
-    route();
-  }
+    if (!same) route();
+  } else NoiTu.unmount();
 }
 
 /* ---------- Khởi động ---------- */
@@ -119,8 +123,11 @@ $('#tabLogin').onclick = () => setMode('login');
 $('#tabSignup').onclick = () => setMode('signup');
 $('#authForm').addEventListener('submit', submit);
 $('#eye').onclick = () => { const p = $('#pass'); p.type = p.type === 'password' ? 'text' : 'password'; };
+$('#logout').innerHTML = ICON.logout;
 $('#logout').onclick = () => sb && sb.auth.signOut();
 window.addEventListener('hashchange', route);
+const roomParam = new URLSearchParams(location.search).get('room');
+if (roomParam) { pendingRoom = roomParam.toUpperCase(); history.replaceState(null, '', location.pathname + '#noitu'); }
 
 if (sb) {
   sb.auth.onAuthStateChange((_e, session) => showApp(session ? session.user : null));

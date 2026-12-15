@@ -209,7 +209,7 @@ $('giveup').onclick = ()=>end(false,'Bạn đã đầu hàng.');
 
 buildIndex(); refreshHome();
 /* Dùng từ điển lớn nếu có words.txt cạnh file này */
-fetch('words.txt').then(r=>r.ok?r.text():Promise.reject()).then(t=>{
+fetch('/words.txt').then(r=>r.ok?r.text():Promise.reject()).then(t=>{
   const big = t.split('\n').map(norm).filter(w=>w.split(' ').length===2);
   if (big.length > 200){ WORDS = big; buildIndex(); }
 }).catch(()=>{});

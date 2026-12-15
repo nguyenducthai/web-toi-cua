@@ -78,3 +78,46 @@ input:focus{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px #48b89f33
   .view{padding:22px 16px 100px}
   .frame{height:calc(100vh - 220px)}
 }
+
+/* ---- Icon chibi ---- */
+.ni{display:grid;place-items:center;width:38px;height:38px;flex:none}
+.ni svg,.ic svg{width:100%;height:100%;transition:transform .2s}
+.navlist a:hover .ni svg,.tile:hover .ic svg{animation:wig .5s ease}
+@keyframes wig{25%{transform:rotate(-10deg) scale(1.08)}60%{transform:rotate(8deg) scale(1.08)}}
+.navlist a{padding:8px 12px}
+.navlist a.sub{margin-left:18px;padding:6px 10px;font-size:.92rem}
+.navlist a.sub .ni{width:30px;height:30px}
+.tile .ic{width:62px;height:62px;margin-bottom:12px}
+.view h2 svg{width:42px;height:42px;vertical-align:middle;margin-right:6px}
+.me button svg{width:20px;height:20px;display:block}
+
+/* ---- Phòng chơi Nối Từ ---- */
+.joinrow{display:flex;gap:8px;margin-top:6px}
+.joinrow input{text-transform:uppercase;letter-spacing:.15em;text-align:center;padding:10px}
+.btn{background:var(--mint);color:#06231d;border:0;border-radius:12px;padding:11px 18px;font-weight:700}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.err{color:var(--coral);min-height:1.3em;font-size:.88rem;margin-top:8px}
+.room-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.room-top .back{margin:0}
+.code b{font-size:1.3rem;letter-spacing:.2em;color:var(--yellow);margin:0 6px}
+.players{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.chip{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:99px;background:var(--panel);border:2px solid var(--line);font-size:.92rem}
+.chip.turn{border-color:var(--mint);box-shadow:0 0 0 3px #48b89f33}
+.chip.dead{opacity:.4;text-decoration:line-through}
+.chip .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#1a1a1a}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.card.center{text-align:center}
+.card .big{font-size:3rem}
+.tinfo{display:flex;justify-content:space-between}
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin:10px 0 14px}
+.bar i{display:block;height:100%;width:100%;background:var(--mint);transition:width .25s linear}
+#wLog{height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+#wLog .msg{max-width:78%;padding:8px 14px;border-radius:14px;font-size:1.05rem}
+#wLog .msg.bot{align-self:flex-start;background:#22304a}
+#wLog .msg.me{align-self:flex-end;background:var(--mint);color:#06231d;font-weight:600}
+#wLog .msg.sys{align-self:center;background:none;color:var(--muted);font-size:.85rem;padding:2px}
+#wLog .msg .who{display:block;font-size:.7rem;opacity:.7;font-weight:500}
+.hint{margin:12px 0 8px;color:var(--muted);text-align:center}
+.hint b{color:var(--yellow);font-size:1.15rem}
+#wF{display:flex;gap:8px}
+#wF input:disabled{opacity:.5}

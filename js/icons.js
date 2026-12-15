@@ -1,0 +1,19 @@
+/* Bộ icon chibi tự vẽ (SVG). Thêm icon mới: thêm 1 dòng vào ICON. */
+(function () {
+  const st = (w = 2.4) => `stroke="#3a2230" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+  const eyes = (a, b, y) => `<circle cx="${a}" cy="${y}" r="2.3" fill="#3a2230"/><circle cx="${b}" cy="${y}" r="2.3" fill="#3a2230"/><circle cx="${a + .8}" cy="${y - .8}" r=".8" fill="#fff"/><circle cx="${b + .8}" cy="${y - .8}" r=".8" fill="#fff"/>`;
+  const cheeks = (a, b, y) => `<ellipse cx="${a}" cy="${y}" rx="2.6" ry="1.7" fill="#ff8fa3" opacity=".8"/><ellipse cx="${b}" cy="${y}" rx="2.6" ry="1.7" fill="#ff8fa3" opacity=".8"/>`;
+  const smile = (x, y) => `<path d="M${x - 3} ${y}q3 3.5 6 0" fill="none" ${st()}/>`;
+  const svg = b => `<svg viewBox="0 0 48 48" aria-hidden="true">${b}</svg>`;
+  window.ICON = {
+    overview: svg(`<rect x="33" y="9" width="5" height="10" rx="1.5" fill="#ffd166" ${st()}/><path d="M5 25 24 7l19 18z" fill="#ff7a6b" ${st()}/><rect x="10" y="24" width="28" height="18" rx="5" fill="#fff3d6" ${st()}/>${eyes(19, 29, 31)}${cheeks(15.5, 32.5, 35)}${smile(24, 35)}`),
+    study: svg(`<rect x="9" y="6" width="30" height="36" rx="5" fill="#48b89f" ${st()}/><rect x="9" y="6" width="6" height="36" rx="3" fill="#2f8f7a" ${st()}/><circle cx="22" cy="21" r="4.6" fill="#fff" ${st(2)}/><circle cx="33" cy="21" r="4.6" fill="#fff" ${st(2)}/><path d="M26.6 21h1.8" ${st(2)}/><circle cx="22.6" cy="21.4" r="1.7" fill="#3a2230"/><circle cx="33.6" cy="21.4" r="1.7" fill="#3a2230"/>${cheeks(20, 35, 30)}${smile(27.5, 30)}<path d="M41 4l1.2 3 3 1.2-3 1.2L41 12.4l-1.2-3-3-1.2 3-1.2z" fill="#ffd166"/>`),
+    fun: svg(`<rect x="4" y="13" width="40" height="25" rx="12" fill="#a78bfa" ${st()}/><path d="M10 26h7M13.5 22.5v7" ${st(3)}/><circle cx="35" cy="21" r="2.4" fill="#ffd166" ${st(1.6)}/><circle cx="38.5" cy="27" r="2.4" fill="#ff7a6b" ${st(1.6)}/>${eyes(21, 27, 22)}<path d="M21 27q3 4 6 0z" fill="#ff7a6b" ${st(1.8)}/>`),
+    work: svg(`<path d="M17 14v-3a3.5 3.5 0 0 1 3.5-3.5h7A3.5 3.5 0 0 1 31 11v3" fill="none" ${st()}/><rect x="5" y="14" width="38" height="27" rx="6" fill="#ffb454" ${st()}/><path d="M5 25h38" ${st()}/><rect x="20.5" y="22" width="7" height="6" rx="1.5" fill="#ffd166" ${st(2)}/><path d="M15 31l4 2-4 2M33 31l-4 2 4 2" fill="none" ${st(2.2)}/><path d="M20 38q2-2 4 0t4 0" fill="none" ${st(2)}/><path d="M40 4c2 3 3 4.5 3 6a3 3 0 0 1-6 0c0-1.5 1-3 3-6z" fill="#6cc4ff" ${st(1.6)}/>`),
+    noitu: svg(`<path d="M8 8h32a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H22l-9 8v-8H8a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4z" fill="#6cc4ff" ${st()}/><path d="M16 21q3-4 6 0M26 21q3-4 6 0" fill="none" ${st()}/><path d="M20 26q4 6 8 0z" fill="#ff7a6b" ${st(1.8)}/>${cheeks(15, 33, 26)}`),
+    bot: svg(`<path d="M24 5v6" ${st()}/><circle cx="24" cy="5" r="2.5" fill="#ff7a6b" ${st(1.6)}/><rect x="8" y="11" width="32" height="26" rx="9" fill="#9fb4d1" ${st()}/><rect x="3" y="21" width="5" height="8" rx="2.5" fill="#ffd166" ${st(1.8)}/><rect x="40" y="21" width="5" height="8" rx="2.5" fill="#ffd166" ${st(1.8)}/><rect x="13" y="17" width="22" height="13" rx="6" fill="#1a2438"/><circle cx="19.5" cy="23" r="2.6" fill="#48f0c8"/><circle cx="28.5" cy="23" r="2.6" fill="#48f0c8"/><path d="M21.5 27q2.5 2.5 5 0" fill="none" stroke="#48f0c8" stroke-width="1.8" stroke-linecap="round"/><rect x="15" y="38" width="18" height="6" rx="3" fill="#9fb4d1" ${st(2)}/>`),
+    room: svg(`<circle cx="17" cy="27" r="12" fill="#ffd166" ${st()}/><circle cx="31" cy="22" r="12" fill="#ff8fa3" ${st()}/>${eyes(12, 18, 26)}${smile(15, 31)}${eyes(27, 35, 21)}${smile(31, 27)}`),
+    key: svg(`<path d="M4 14h40v6a4 4 0 0 0 0 8v6H4v-6a4 4 0 0 0 0-8z" fill="#6cc4ff" ${st()}/>${eyes(19, 29, 23)}${cheeks(15, 33, 27)}${smile(24, 27)}`),
+    logout: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>`
+  };
+})();
