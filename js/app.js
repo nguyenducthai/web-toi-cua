@@ -54,6 +54,7 @@ async function submit(ev) {
   if (!email || !password) return say('Vui lòng nhập email và mật khẩu.');
   if (mode === 'signup' && password.length < 6) return say('Mật khẩu cần ít nhất 6 ký tự.');
   const btn = $('#submit'); btn.disabled = true; say('');
+  const bar = Progress.show(mode === 'login' ? 'Đang đăng nhập' : 'Đang đăng ký', 250);
   try {
     if (mode === 'login') {
       const { error } = await sb.auth.signInWithPassword({ email, password });
@@ -66,6 +67,7 @@ async function submit(ev) {
       if (!data.session) { say('Đã tạo tài khoản! Hãy mở email để xác nhận, rồi quay lại đăng nhập.', true); setMode('login'); say('Đã tạo tài khoản! Hãy mở email để xác nhận, rồi quay lại đăng nhập.', true); }
     }
   } catch (e) { say(viError(e)); }
+  bar.done();
   btn.disabled = false;
 }
 

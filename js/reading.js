@@ -10,17 +10,34 @@
   const q = async p => { const { data, error } = await p; if (error) throw error; return data; };
   const fail = e => alert('Không thực hiện được: ' + e.message);
 
+  // Tải lên bằng XHR để biết phần trăm thật (supabase-js không báo tiến trình)
+  async function upload(path, file, onPct) {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) throw new Error('phiên đăng nhập đã hết, hãy đăng nhập lại');
+    await new Promise((ok, no) => {
+      const x = new XMLHttpRequest();
+      x.open('POST', `${new URL(APP_CONFIG.url.trim()).origin}/storage/v1/object/books/${path}`);
+      x.setRequestHeader('Authorization', 'Bearer ' + data.session.access_token);
+      x.setRequestHeader('apikey', APP_CONFIG.key.trim());
+      x.setRequestHeader('Content-Type', 'application/pdf');
+      x.upload.onprogress = e => { if (e.lengthComputable) onPct(e.loaded / e.total * 100); };
+      x.onload = () => { if (x.status < 300) return ok(); let m = 'lỗi ' + x.status; try { m = JSON.parse(x.responseText).message || m; } catch (e) { /* giữ mã lỗi */ } no(new Error(m)); };
+      x.onerror = () => no(new Error('mất kết nối khi đang tải lên'));
+      x.send(file);
+    });
+  }
+
   async function library(folderId) {
     const my = ++seq;
     el.innerHTML = '<p class="muted">Đang tải…</p>';
     const since = new Date(); since.setDate(since.getDate() - 13);
     let folders, books, days;
     try {
-      [folders, books, days] = await Promise.all([
+      [folders, books, days] = await Progress.wait('Đang mở tủ sách', Promise.all([
         q(sb.from('book_folders').select('*').order('name')),
         q(sb.from('books').select('*').order('title')),
         q(sb.from('reading_days').select('day,seconds,pages').gte('day', dayKey(since)))
-      ]);
+      ]));
     } catch (e) {
       if (my === seq) el.innerHTML = `<div class="soon">Chưa tải được thư viện: ${esc(e.message)}<br>Nếu đây là lần đầu, hãy chạy file supabase/doc-sach.sql trong Supabase &gt; SQL Editor.</div>`;
       return;
@@ -62,15 +79,17 @@
     };
     el.querySelector('#up').onchange = async e => {
       const files = [...e.target.files], st = el.querySelector('#st');
-      for (const f of files) {
+      for (const [i, f] of files.entries()) {
         if (f.size > 50 * 1024 * 1024) { alert(`${f.name} lớn hơn 50 MB, chưa tải lên được.`); continue; }
         st.textContent = `Đang tải ${f.name}…`;
         const path = `${user.id}/${crypto.randomUUID()}.pdf`;
+        const bar = Progress.show(`Đang tải lên ${files.length > 1 ? `(${i + 1}/${files.length}) ` : ''}${f.name}`);
         try {
-          await q(sb.storage.from('books').upload(path, f, { contentType: 'application/pdf' }));
+          await upload(path, f, p => bar.set(p));
           const { error } = await sb.from('books').insert({ title: f.name.replace(/\.pdf$/i, ''), path, folder_id: curId });
           if (error) { await sb.storage.from('books').remove([path]); throw error; }
-        } catch (err) { fail(err); }
+          await bar.done();
+        } catch (err) { bar.close(); fail(err); }
       }
       if (my === seq) library(curId);
     };
@@ -97,22 +116,27 @@
   async function reader(id) {
     const my = ++seq;
     el.innerHTML = '<p class="muted">Đang mở sách…</p>';
+    const bar = Progress.show('Đang mở sách', 250);
     try {
       if (!window.pdfjsLib) throw new Error('không tải được thư viện đọc PDF, hãy kiểm tra mạng');
       pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
       const book = await q(sb.from('books').select('*').eq('id', id).single());
       const { signedUrl } = await q(sb.storage.from('books').createSignedUrl(book.path, 6 * 3600));
-      const pdf = await pdfjsLib.getDocument({ url: signedUrl, isEvalSupported: false }).promise;
+      const loading = pdfjsLib.getDocument({ url: signedUrl, isEvalSupported: false });
+      loading.onProgress = p => { if (p.total) bar.set(p.loaded / p.total * 100); };
+      const pdf = await loading.promise;
       const day = dayKey();
       const logs = await q(sb.from('reading_days').select('*').eq('day', day));
-      if (my !== seq) return pdf.destroy();
+      if (my !== seq) { bar.close(); return pdf.destroy(); }
       const own = logs.find(l => l.book_id === id);
       const clamp = n => Math.min(pdf.numPages, Math.max(1, n || 1));
       R = { book, pdf, day, page: clamp(book.mark_page || book.last_page), zoom: 1, manual: false,
         sec: own ? own.seconds : 0, other: logs.reduce((a, l) => a + (l.book_id === id ? 0 : l.seconds), 0),
         read: new Set(own ? own.pages : []), stay: 0, active: Date.now(), dirty: false };
       R.clamp = clamp;
+      bar.done();
     } catch (e) {
+      bar.close();
       if (my === seq) el.innerHTML = `<p>Không mở được sách: ${esc(e.message)}</p><a href="#read">Về thư viện</a>`;
       return;
     }

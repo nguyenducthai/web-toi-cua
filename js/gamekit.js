@@ -68,7 +68,7 @@
   /* ---------- Chơi với Bot ---------- */
   async function startSolo() {
     R.view.innerHTML = '<div class="gm"><p class="gm-wait">Đang chuẩn bị…</p></div>';
-    if (R.def.load) await R.def.load();
+    if (R.def.load) await Progress.wait('Đang nạp từ điển', R.def.load());
     R.mode = 'solo'; R.keep = {};
     R.G = R.def.newGame([{ id: R.user.id, name: R.name }, { id: 'bot', name: R.def.botName || 'Bot 🤖' }]);
     R.tick = setInterval(tick, 250);
@@ -88,7 +88,7 @@
   /* ---------- Phòng nhiều người ---------- */
   async function enter(code, host) {
     R.view.innerHTML = '<div class="gm"><p class="gm-wait">Đang vào phòng…</p></div>';
-    if (R.def.load) await R.def.load();
+    if (R.def.load) await Progress.wait('Đang nạp từ điển', R.def.load());
     Object.assign(R, { mode: 'room', code, host, G: null, sawHost: host, keep: {} });
     const ch = R.sb.channel(R.def.id + '-' + code, { config: { broadcast: { self: true }, presence: { key: R.user.id } } });
     R.ch = ch;

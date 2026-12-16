@@ -70,7 +70,8 @@ button.gcard:active{transform:translate(3px,4px);box-shadow:1px 2px 0 var(--ink)
 .nt-hint{text-align:center;margin:8px 0;font-weight:700}
 .nt-hint b{background:#ffd93d;border:2.5px solid var(--ink);border-radius:10px;padding:1px 12px;font-size:1.2rem}
 .nt-form{display:flex;gap:10px}
-.nt-form input{flex:1;min-width:0;font:700 1.1rem "Nunito",sans-serif;padding:11px 16px;border:3px solid var(--ink);border-radius:16px;background:#fff}
+.nt-form input{flex:1;min-width:0;font:700 1.1rem "Nunito",sans-serif;padding:11px 16px;border:3px solid var(--ink);border-radius:16px;background:#fff;color:#2b1b28;caret-color:#2b1b28}
+.nt-form input::placeholder{color:#7a6b76;opacity:1}
 .nt-form input:focus{outline:3px solid #ffd93d}
 .nt-form input:disabled{opacity:.55}
 .nt-form .btn-play{margin:0}

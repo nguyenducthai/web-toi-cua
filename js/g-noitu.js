@@ -1,6 +1,8 @@
 /* Game Nối Từ */
 (function () {
-  const norm = s => s.trim().toLowerCase().normalize('NFC').replace(/\s+/g, ' ');
+  const TONES = 'oà:òa oá:óa oả:ỏa oã:õa oạ:ọa oè:òe oé:óe oẻ:ỏe oẽ:õe oẹ:ọe uỳ:ùy uý:úy uỷ:ủy uỹ:ũy uỵ:ụy'.split(' ').map(p => p.split(':'));
+  const norm = s => TONES.reduce((w, [a, b]) => w.replace(new RegExp('(?<!q)' + a + '(?= |$)', 'g'), b),
+    s.trim().toLowerCase().normalize('NFC').replace(/\s+/g, ' '));   // "hoà" và "hòa" đều được chấp nhận
   const first = w => w.split(' ')[0], last = w => w.split(' ').pop();
   let dict = null, arr = [], byFirst = new Map(), loading = null;
 
@@ -9,9 +11,9 @@
     arr.forEach(w => { const f = first(w); if (!byFirst.has(f)) byFirst.set(f, []); byFirst.get(f).push(w); });
   }
   function load() {
-    if (dict) return Promise.resolve();
+    if (loading) return loading;
     index((window.WORDS_BASE || []).map(norm));
-    return loading || (loading = fetch('/words.txt').then(r => r.ok ? r.text() : Promise.reject()).then(t => {
+    return (loading = fetch('words.txt').then(r => r.ok ? r.text() : Promise.reject()).then(t => {
       const big = t.split('\n').map(norm).filter(w => w.split(' ').length === 2);
       if (big.length > 200) index(big);
     }).catch(() => {}));
@@ -35,7 +37,8 @@
     min: 2, max: 8, turnSec: 30, load,
     rules: ['Từ phải có nghĩa, gồm 2 tiếng, viết đúng chính tả và dấu.', 'Tiếng đầu của từ bạn nhập phải trùng tiếng cuối của từ trước.', 'Mỗi từ chỉ được dùng một lần trong ván.', 'Hết 30 giây hoặc không nối được là bị loại. Người cuối cùng còn lại thắng.'],
     newGame(players) {
-      const cur = arr[Math.floor(Math.random() * arr.length)];
+      const good = arr.filter(w => (byFirst.get(last(w)) || []).length >= 5);   // từ mở đầu phải dễ nối
+      const pool = good.length ? good : arr, cur = pool[Math.floor(Math.random() * pool.length)];
       return { players: players.map(p => ({ id: p.id, name: p.name, out: false })), turn: players[0].id, cur, used: [cur], over: false, win: null, msg: '', log: [{ sys: 1, t: 'Từ khởi đầu: ' + cur }] };
     },
     apply(G, pid, a) {
@@ -55,7 +58,8 @@
       if (!opts.length) return null;
       const cnt = w => (byFirst.get(last(w)) || []).filter(x => !G.used.includes(x)).length;
       let pick;
-      if (Math.random() < 0.7) { opts.sort((x, y) => cnt(x) - cnt(y)); pick = opts[0]; } else pick = opts[Math.floor(Math.random() * opts.length)];
+      if (Math.random() < 0.7) { const open = opts.filter(w => cnt(w) > 0).sort((x, y) => cnt(x) - cnt(y));   // bot không chặn đường ngay
+        pick = open.length ? open[Math.floor(Math.random() * Math.min(10, open.length))] : opts[0]; } else pick = opts[Math.floor(Math.random() * opts.length)];
       return { type: 'word', w: pick };
     },
     render(el, G, ctx) {
