@@ -6,6 +6,7 @@
   const smile = (x, y) => `<path d="M${x - 3} ${y}q3 3.5 6 0" fill="none" ${st()}/>`;
   const svg = b => `<svg viewBox="0 0 48 48" aria-hidden="true">${b}</svg>`;
   window.ICON = {
+    mystic: svg(`<path d="M31 5a19 19 0 1 0 12 32A17 17 0 0 1 31 5z" fill="#b99cff" ${st()}/>${eyes(16, 27, 25)}${smile(21, 31)}<path d="m38 10 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffd93d"/>`),
     read: svg(`<path d="M4 10q11-4 20 3 9-7 20-3v30q-11-3-20 3-9-6-20-3z" fill="#6cc4ff" ${st()}/><path d="M24 13v30" ${st()}/>${eyes(14, 34, 24)}${cheeks(10, 38, 29)}${smile(14, 29)}${smile(34, 29)}`),
     overview: svg(`<rect x="33" y="9" width="5" height="10" rx="1.5" fill="#ffd166" ${st()}/><path d="M5 25 24 7l19 18z" fill="#ff7a6b" ${st()}/><rect x="10" y="24" width="28" height="18" rx="5" fill="#fff3d6" ${st()}/>${eyes(19, 29, 31)}${cheeks(15.5, 32.5, 35)}${smile(24, 35)}`),
     study: svg(`<rect x="9" y="6" width="30" height="36" rx="5" fill="#48b89f" ${st()}/><rect x="9" y="6" width="6" height="36" rx="3" fill="#2f8f7a" ${st()}/><circle cx="22" cy="21" r="4.6" fill="#fff" ${st(2)}/><circle cx="33" cy="21" r="4.6" fill="#fff" ${st(2)}/><path d="M26.6 21h1.8" ${st(2)}/><circle cx="22.6" cy="21.4" r="1.7" fill="#3a2230"/><circle cx="33.6" cy="21.4" r="1.7" fill="#3a2230"/>${cheeks(20, 35, 30)}${smile(27.5, 30)}<path d="M41 4l1.2 3 3 1.2-3 1.2L41 12.4l-1.2-3-3-1.2 3-1.2z" fill="#ffd166"/>`),

@@ -3,6 +3,7 @@ const TABS = [
   { id: 'overview', icon: 'overview', name: 'Tổng quan' },
   { id: 'study', icon: 'study', name: 'Học tập', desc: 'Ghi chú, lịch học, bài tập', soon: true },
   { id: 'read',  icon: 'read', name: 'Đọc sách', desc: 'Thư viện PDF và giờ đọc mỗi ngày' },
+  { id: 'mystic', icon: 'mystic', name: 'Li Kỳ', desc: 'Tử vi và Tarot' },
   { id: 'fun',   icon: 'fun', name: 'Giải trí', desc: 'Các trò chơi nhỏ' },
   { id: 'work',  icon: 'work', name: 'Công việc', desc: 'Việc cần làm, dự án', soon: true }
 ];
@@ -108,6 +109,7 @@ function route() {
     return Reading.mount(v, sb, user, parts);
   }
   Reading.unmount();
+  if (t.id === 'mystic') return Mystic.mount(v, parts);
   if (t.id === 'overview') {
     v.innerHTML = `<h2>Xin chào, ${esc(displayName(user))} 👋</h2><p class="muted">Chọn một khu vực để bắt đầu.</p>
       <div class="grid">${TABS.filter(x => x.id !== 'overview').map(tile).join('')}</div>`;
