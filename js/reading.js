@@ -116,19 +116,27 @@
       if (my === seq) el.innerHTML = `<p>Không mở được sách: ${esc(e.message)}</p><a href="#read">Về thư viện</a>`;
       return;
     }
+    try { R.hl = await q(sb.from('book_highlights').select('*').eq('book_id', id)); }
+    catch (e) { R.hl = []; console.error(e); }
+    if (my !== seq) return;
     el.innerHTML = `<div class="reader">
-      <div class="rbar"><a class="back" href="#read${R.book.folder_id ? '/' + R.book.folder_id : ''}">Thư viện</a><b>${esc(R.book.title)}</b><span id="clock"></span></div>
-      <div class="rbar"><button class="back" id="prev">Trang trước</button><span><input id="pg" type="number" min="1" max="${R.pdf.numPages}"> / ${R.pdf.numPages}</span><button class="back" id="next">Trang sau</button>
-        <button class="back" id="zo" aria-label="Thu nhỏ">−</button><button class="back" id="zi" aria-label="Phóng to">+</button>
-        <button class="back" id="mark">🔖 Đánh dấu trang này</button><button class="back" id="goMark"></button></div>
-      <div class="paper"><canvas></canvas></div></div>`;
+      <div class="rbar"><a class="back" href="#read${R.book.folder_id ? '/' + R.book.folder_id : ''}">Thư viện</a><b class="rtitle">${esc(R.book.title)}</b><span id="clock"></span></div>
+      <div class="rbar"><span><input id="pg" type="number" min="1" max="${R.pdf.numPages}"> / ${R.pdf.numPages}</span>
+        <button class="back" id="zo" aria-label="Thu nhỏ">−</button><button class="back" id="zi" aria-label="Phóng to">+</button><button class="back" id="fit">Vừa trang</button>
+        <button class="back" id="mark">🔖 Đánh dấu</button><button class="back" id="goMark"></button></div>
+      <div class="stage"><div class="paper"></div>
+        <button class="arrow" id="prev" aria-label="Trang trước">‹</button><button class="arrow" id="next" aria-label="Trang sau">›</button>
+        <div class="palette hidden">Tô màu ${['#ffe14d', '#7cf29c', '#7fd3ff', '#ff9ecb'].map(c => `<button data-c="${c}" style="background:${c}" aria-label="Tô màu"></button>`).join('')}<button id="copy">Sao chép</button></div>
+      </div></div>`;
     const on = (s, f) => el.querySelector(s).onclick = f;
     on('#prev', () => go(R.page - 1)); on('#next', () => go(R.page + 1));
     on('#zo', () => { R.zoom = Math.max(.6, R.zoom - .2); draw(); });
     on('#zi', () => { R.zoom = Math.min(3, R.zoom + .2); draw(); });
+    on('#fit', () => { R.zoom = 1; draw(); });
     on('#mark', () => { R.manual = true; R.book.mark_page = R.page; R.book.mark_auto = false; savePos(); label(); });
     on('#goMark', () => go(R.book.mark_page));
     el.querySelector('#pg').onchange = e => go(parseInt(e.target.value, 10));
+    bindPage();
     R.timer = setInterval(tick, 1000);
     go(R.page);
   }
@@ -150,13 +158,77 @@
     const page = await r.pdf.getPage(n);
     if (R !== r || turn !== r.turn) return;
     if (r.task) r.task.cancel();
-    const box = el.querySelector('.paper'), c = box.querySelector('canvas'), ratio = window.devicePixelRatio || 1;
-    const width = Math.min(box.clientWidth - 24, 820) * r.zoom;
-    const vp = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width * ratio });
-    c.width = vp.width; c.height = vp.height; c.style.width = width + 'px';
-    r.task = page.render({ canvasContext: c.getContext('2d'), viewport: vp });
-    r.task.promise.catch(e => { if (e.name !== 'RenderingCancelledException') console.error(e); });
-    box.scrollTop = 0;
+    const box = el.querySelector('.paper'), base = page.getViewport({ scale: 1 }), cs = getComputedStyle(box);
+    const w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const h = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const vp = page.getViewport({ scale: Math.min(w / base.width, h / base.height) * r.zoom }); // thấy trọn trang
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const wrap = document.createElement('div'), c = document.createElement('canvas'), marks = document.createElement('div'), text = document.createElement('div');
+    wrap.className = 'page'; marks.className = 'marks'; text.className = 'textLayer';
+    wrap.style.cssText = `width:${vp.width}px;height:${vp.height}px;--scale-factor:${vp.scale}`;
+    c.width = vp.width * ratio; c.height = vp.height * ratio;
+    wrap.append(c, marks, text);
+    r.task = page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: [ratio, 0, 0, ratio, 0, 0] });
+    try {
+      await r.task.promise;
+      const content = await page.getTextContent();
+      if (R !== r || turn !== r.turn) return;
+      box.replaceChildren(wrap); box.scrollTop = box.scrollLeft = 0;
+      box.classList.toggle('zoomed', r.zoom > 1);
+      paint();
+      await pdfjsLib.renderTextLayer({ textContentSource: content, container: text, viewport: vp, textDivs: [] }).promise;
+    } catch (e) { if (e.name !== 'RenderingCancelledException') console.error(e); }
+  }
+  function paint() {
+    const m = el.querySelector('.marks'); if (!m) return;
+    m.innerHTML = R.hl.filter(h => h.page === R.page).flatMap(h => h.rects.map(([x, y, w, t]) =>
+      `<i style="left:${x * 100}%;top:${y * 100}%;width:${w * 100}%;height:${t * 100}%;background:${h.color}"></i>`)).join('');
+  }
+  // Vùng đang bôi chọn trên trang, tọa độ theo tỉ lệ để đúng ở mọi cỡ màn hình
+  function picked() {
+    const s = getSelection(), wrap = el && el.querySelector('.page');
+    if (!wrap || !s.rangeCount || s.isCollapsed || !wrap.contains(s.anchorNode) || !wrap.contains(s.focusNode)) return null;
+    const b = wrap.getBoundingClientRect();
+    const all = [...s.getRangeAt(0).getClientRects()].filter(a => a.width > 1 && a.height > 1 && a.height < b.height * .2);
+    const inside = (a, o) => a.left >= o.left - 1 && a.right <= o.right + 1 && a.top >= o.top - 2 && a.bottom <= o.bottom + 2;
+    const rects = all.filter((a, i) => !all.some((o, j) => i !== j && inside(a, o) && (!inside(o, a) || j < i)))
+      .map(a => [(a.left - b.left) / b.width, (a.top - b.top) / b.height, a.width / b.width, a.height / b.height]);
+    return rects.length ? { text: s.toString(), rects } : null;
+  }
+  async function highlight(color) {
+    const p = picked(); if (!p) return;
+    const r = R, page = r.page;
+    getSelection().removeAllRanges();
+    try {
+      const h = await q(sb.from('book_highlights').insert({ book_id: r.book.id, page, color, rects: p.rects, text: p.text }).select().single());
+      r.hl.push(h); if (R === r) paint();
+    } catch (e) { fail(e); }
+  }
+  async function removeAt(e) {
+    const wrap = el.querySelector('.page'); if (!wrap || !getSelection().isCollapsed || !wrap.contains(e.target)) return;
+    const b = wrap.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
+    const r = R, h = r.hl.find(h => h.page === r.page && h.rects.some(([l, t, w, k]) => x >= l && x <= l + w && y >= t && y <= t + k));
+    if (!h || !confirm('Bỏ tô màu đoạn này?')) return;
+    try { await q(sb.from('book_highlights').delete().eq('id', h.id)); r.hl.splice(r.hl.indexOf(h), 1); if (R === r) paint(); }
+    catch (err) { fail(err); }
+  }
+  function bindPage() {
+    const box = el.querySelector('.paper'), pal = el.querySelector('.palette');
+    pal.onpointerdown = e => e.preventDefault();             // giữ nguyên vùng chọn khi bấm màu
+    pal.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.c) highlight(b.dataset.c);
+      else { const p = picked(); if (p) navigator.clipboard.writeText(p.text).then(() => getSelection().removeAllRanges(), fail); }
+    };
+    box.onclick = removeAt;
+    let start = null;                                        // vuốt trái/phải trên điện thoại
+    box.ontouchstart = e => { start = e.touches.length === 1 && getSelection().isCollapsed ? e.touches[0] : null; };
+    box.ontouchend = e => {
+      if (!start || !R || R.zoom > 1 || !getSelection().isCollapsed || (window.visualViewport && visualViewport.scale > 1.05)) return;
+      const dx = e.changedTouches[0].clientX - start.clientX, dy = e.changedTouches[0].clientY - start.clientY;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(R.page + (dx < 0 ? 1 : -1));
+      start = null;
+    };
   }
   // Chỉ tính giờ khi đang mở tab và có thao tác trong 3 phút gần nhất
   function tick() {
@@ -194,8 +266,12 @@
     await saving; r.pdf.destroy();
   }
 
+  document.addEventListener('selectionchange', () => { const p = R && el.querySelector('.palette'); if (p) p.classList.toggle('hidden', !picked()); });
+  let resizing;
+  window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { if (R && el.querySelector('.paper')) draw(); }, 200); });
+
   ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(t => window.addEventListener(t, () => { if (R) R.active = Date.now(); }, { passive: true, capture: true }));
-  window.addEventListener('keydown', e => { if (R && e.target.tagName !== 'INPUT') { if (e.key === 'ArrowRight') go(R.page + 1); if (e.key === 'ArrowLeft') go(R.page - 1); } });
+  window.addEventListener('keydown', e => { if (R && e.target.tagName !== 'INPUT') { if (e.key === 'ArrowRight') e.preventDefault(), go(R.page + 1); if (e.key === 'ArrowLeft') e.preventDefault(), go(R.page - 1); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveTime(); });
 
   window.Reading = {
