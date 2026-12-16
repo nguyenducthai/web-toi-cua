@@ -6,7 +6,9 @@ const TABS = [
   { id: 'work',  icon: 'work', name: 'Công việc', desc: 'Việc cần làm, dự án', soon: true }
 ];
 const GAMES = [
-  { id: 'noitu', icon: 'noitu', name: 'Nối Từ', desc: 'Chơi với Bot hoặc tạo phòng cùng bạn bè' }
+  { id: 'noitu', icon: 'noitu', name: 'Nối Từ', desc: 'Nối từ tiếng Việt: chơi với Bot hoặc tạo phòng' },
+  { id: 'chess', icon: 'chess', name: 'Cờ Vua', desc: 'Đấu trí với máy hoặc bạn bè' },
+  { id: 'caro',  icon: 'caro', name: 'Cờ Caro', desc: 'Xếp 5 quân liên tiếp để thắng' }
 ];
 
 const $ = s => document.querySelector(s);
@@ -87,10 +89,11 @@ function route() {
   if (!user) return;
   const id = location.hash.slice(1) || 'overview';
   const v = $('#view'), g = GAMES.find(x => x.id === id);
-  if (!g) NoiTu.unmount();
+  v.className = g ? 'view gamemode' : 'view';
+  if (!g) GameKit.unmount();
   if (g) {                                   // màn hình game
     renderNav(g.id);
-    NoiTu.mount(v, sb, user, displayName(user), pendingRoom);
+    GameKit.mount(v, sb, user, displayName(user), g.id, pendingRoom);
     pendingRoom = null;
     return;
   }
@@ -115,7 +118,7 @@ function showApp(u) {
     $('#meMail').textContent = u.email;
     $('#avatar').textContent = displayName(u).charAt(0).toUpperCase();
     if (!same) route();
-  } else NoiTu.unmount();
+  } else GameKit.unmount();
 }
 
 /* ---------- Khởi động ---------- */
@@ -127,7 +130,8 @@ $('#logout').innerHTML = ICON.logout;
 $('#logout').onclick = () => sb && sb.auth.signOut();
 window.addEventListener('hashchange', route);
 const roomParam = new URLSearchParams(location.search).get('room');
-if (roomParam) { pendingRoom = roomParam.toUpperCase(); history.replaceState(null, '', location.pathname + '#noitu'); }
+if (roomParam) { pendingRoom = roomParam.toUpperCase(); const gm = new URLSearchParams(location.search).get('game');
+  history.replaceState(null, '', location.pathname + '#' + (GAMES.some(x => x.id === gm) ? gm : 'noitu')); }
 
 if (sb) {
   sb.auth.onAuthStateChange((_e, session) => showApp(session ? session.user : null));
