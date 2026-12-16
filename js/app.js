@@ -2,6 +2,7 @@
 const TABS = [
   { id: 'overview', icon: 'overview', name: 'Tổng quan' },
   { id: 'study', icon: 'study', name: 'Học tập', desc: 'Ghi chú, lịch học, bài tập', soon: true },
+  { id: 'read',  icon: 'read', name: 'Đọc sách', desc: 'Thư viện PDF và giờ đọc mỗi ngày' },
   { id: 'fun',   icon: 'fun', name: 'Giải trí', desc: 'Các trò chơi nhỏ' },
   { id: 'work',  icon: 'work', name: 'Công việc', desc: 'Việc cần làm, dự án', soon: true }
 ];
@@ -87,11 +88,12 @@ function tile(t) {
 }
 function route() {
   if (!user) return;
-  const id = location.hash.slice(1) || 'overview';
+  const [id, ...parts] = (location.hash.slice(1) || 'overview').split('/');
   const v = $('#view'), g = GAMES.find(x => x.id === id);
   v.className = g ? 'view gamemode' : 'view';
   if (!g) GameKit.unmount();
   if (g) {                                   // màn hình game
+    Reading.unmount();
     renderNav(g.id);
     GameKit.mount(v, sb, user, displayName(user), g.id, pendingRoom);
     pendingRoom = null;
@@ -99,6 +101,8 @@ function route() {
   }
   const t = TABS.find(x => x.id === id) || TABS[0];
   renderNav(t.id);
+  if (t.id === 'read') return Reading.mount(v, sb, user, parts);
+  Reading.unmount();
   if (t.id === 'overview') {
     v.innerHTML = `<h2>Xin chào, ${esc(displayName(user))} 👋</h2><p class="muted">Chọn một khu vực để bắt đầu.</p>
       <div class="grid">${TABS.filter(x => x.id !== 'overview').map(tile).join('')}</div>`;
@@ -118,7 +122,7 @@ function showApp(u) {
     $('#meMail').textContent = u.email;
     $('#avatar').textContent = displayName(u).charAt(0).toUpperCase();
     if (!same) route();
-  } else GameKit.unmount();
+  } else { GameKit.unmount(); Reading.unmount(); }
 }
 
 /* ---------- Khởi động ---------- */
@@ -127,7 +131,7 @@ $('#tabSignup').onclick = () => setMode('signup');
 $('#authForm').addEventListener('submit', submit);
 $('#eye').onclick = () => { const p = $('#pass'); p.type = p.type === 'password' ? 'text' : 'password'; };
 $('#logout').innerHTML = ICON.logout;
-$('#logout').onclick = () => sb && sb.auth.signOut();
+$('#logout').onclick = async () => { await Reading.unmount(); if (sb) sb.auth.signOut(); };
 window.addEventListener('hashchange', route);
 const roomParam = new URLSearchParams(location.search).get('room');
 if (roomParam) { pendingRoom = roomParam.toUpperCase(); const gm = new URLSearchParams(location.search).get('game');
