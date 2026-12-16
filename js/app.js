@@ -101,7 +101,10 @@ function route() {
   }
   const t = TABS.find(x => x.id === id) || TABS[0];
   renderNav(t.id);
-  if (t.id === 'read') return Reading.mount(v, sb, user, parts);
+  if (t.id === 'read') {
+    if (parts[0] === 'book') v.className = 'view gamemode';   // rộng tối đa nhưng vẫn giữ thanh tab
+    return Reading.mount(v, sb, user, parts);
+  }
   Reading.unmount();
   if (t.id === 'overview') {
     v.innerHTML = `<h2>Xin chào, ${esc(displayName(user))} 👋</h2><p class="muted">Chọn một khu vực để bắt đầu.</p>

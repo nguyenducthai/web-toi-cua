@@ -130,9 +130,9 @@
       </div></div>`;
     const on = (s, f) => el.querySelector(s).onclick = f;
     on('#prev', () => go(R.page - 1)); on('#next', () => go(R.page + 1));
-    on('#zo', () => { R.zoom = Math.max(.6, R.zoom - .2); draw(); });
-    on('#zi', () => { R.zoom = Math.min(3, R.zoom + .2); draw(); });
-    on('#fit', () => { R.zoom = 1; draw(); });
+    on('#zo', () => { zoomTo(R.zoom / 1.25); });
+    on('#zi', () => { zoomTo(R.zoom * 1.25); });
+    on('#fit', () => { zoomTo(1); });
     on('#mark', () => { R.manual = true; R.book.mark_page = R.page; R.book.mark_auto = false; savePos(); label(); });
     on('#goMark', () => go(R.book.mark_page));
     el.querySelector('#pg').onchange = e => go(parseInt(e.target.value, 10));
@@ -162,7 +162,8 @@
     const w = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const h = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     const vp = page.getViewport({ scale: Math.min(w / base.width, h / base.height) * r.zoom }); // thấy trọn trang
-    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const pinch = window.visualViewport ? visualViewport.scale : 1;
+    const ratio = Math.min(Math.max(window.devicePixelRatio || 1, 2) * pinch, Math.sqrt(16e6 / (vp.width * vp.height))); // trần 16 triệu điểm ảnh để điện thoại không lỗi
     const wrap = document.createElement('div'), c = document.createElement('canvas'), marks = document.createElement('div'), text = document.createElement('div');
     wrap.className = 'page'; marks.className = 'marks'; text.className = 'textLayer';
     wrap.style.cssText = `width:${vp.width}px;height:${vp.height}px;--scale-factor:${vp.scale}`;
@@ -173,11 +174,30 @@
       await r.task.promise;
       const content = await page.getTextContent();
       if (R !== r || turn !== r.turn) return;
-      box.replaceChildren(wrap); box.scrollTop = box.scrollLeft = 0;
+      const keep = r.shown === n ? [box.scrollLeft, box.scrollTop] : [0, 0];
+      box.replaceChildren(wrap); [box.scrollLeft, box.scrollTop] = keep; r.shown = n;
       box.classList.toggle('zoomed', r.zoom > 1);
       paint();
       await pdfjsLib.renderTextLayer({ textContentSource: content, container: text, viewport: vp, textDivs: [] }).promise;
     } catch (e) { if (e.name !== 'RenderingCancelledException') console.error(e); }
+  }
+  let sharpen;
+  // Phóng ngay cho mượt quanh vị trí con trỏ, rồi vẽ lại cho nét
+  function zoomTo(z, x, y) {
+    const box = el.querySelector('.paper'), wrap = box && box.querySelector('.page');
+    if (!R || !wrap) return;
+    z = Math.min(5, Math.max(.5, z));
+    const b = box.getBoundingClientRect(), before = wrap.getBoundingClientRect();
+    if (x === undefined) { x = b.left + b.width / 2; y = b.top + b.height / 2; }
+    const k = z / R.zoom; R.zoom = z;
+    wrap.style.width = before.width * k + 'px'; wrap.style.height = before.height * k + 'px';
+    wrap.style.setProperty('--scale-factor', wrap.style.getPropertyValue('--scale-factor') * k);
+    box.classList.toggle('zoomed', z > 1);
+    const after = wrap.getBoundingClientRect();
+    box.scrollLeft += after.left + (x - before.left) * k - x;
+    box.scrollTop += after.top + (y - before.top) * k - y;
+    R.turn = (R.turn || 0) + 1;                              // bỏ lượt vẽ cũ
+    clearTimeout(sharpen); sharpen = setTimeout(() => { if (R && el.querySelector('.paper')) draw(); }, 150);
   }
   function paint() {
     const m = el.querySelector('.marks'); if (!m) return;
@@ -221,6 +241,20 @@
       else { const p = picked(); if (p) navigator.clipboard.writeText(p.text).then(() => getSelection().removeAllRanges(), fail); }
     };
     box.onclick = removeAt;
+    box.addEventListener('wheel', e => {
+      e.preventDefault();
+      const unit = e.deltaMode === 1 ? 33 : 1;
+      if (e.shiftKey) { box.scrollTop += (e.deltaY || e.deltaX) * unit; return; }   // Shift + lăn: cuộn trang
+      zoomTo(R.zoom * Math.exp(-e.deltaY * unit * (e.ctrlKey ? .01 : .0015)), e.clientX, e.clientY);
+    }, { passive: false });
+    box.onmousedown = e => {                                 // kéo vùng không có chữ để di chuyển trang
+      if (e.button || R.zoom <= 1 || e.target.matches('.textLayer span')) return;
+      e.preventDefault();
+      let x = e.clientX, y = e.clientY;
+      const move = m => { box.scrollLeft -= m.clientX - x; box.scrollTop -= m.clientY - y; x = m.clientX; y = m.clientY; };
+      const up = () => { removeEventListener('mousemove', move); removeEventListener('mouseup', up); };
+      addEventListener('mousemove', move); addEventListener('mouseup', up);
+    };
     let start = null;                                        // vuốt trái/phải trên điện thoại
     box.ontouchstart = e => { start = e.touches.length === 1 && getSelection().isCollapsed ? e.touches[0] : null; };
     box.ontouchend = e => {
@@ -268,6 +302,7 @@
 
   document.addEventListener('selectionchange', () => { const p = R && el.querySelector('.palette'); if (p) p.classList.toggle('hidden', !picked()); });
   let resizing;
+  if (window.visualViewport) visualViewport.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { if (R && el.querySelector('.paper')) draw(); }, 250); });
   window.addEventListener('resize', () => { clearTimeout(resizing); resizing = setTimeout(() => { if (R && el.querySelector('.paper')) draw(); }, 200); });
 
   ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(t => window.addEventListener(t, () => { if (R) R.active = Date.now(); }, { passive: true, capture: true }));
