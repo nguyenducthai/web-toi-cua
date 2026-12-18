@@ -185,53 +185,58 @@ details{border-bottom:1px solid var(--line);padding:8px 0}
 .app[data-tab=mystic]{background:radial-gradient(1.5px 1.5px at 20% 30%,#fff9,transparent),radial-gradient(1.5px 1.5px at 70% 20%,#fff8,transparent),radial-gradient(1px 1px at 45% 70%,#fff8,transparent),radial-gradient(1.5px 1.5px at 85% 80%,#fff9,transparent),radial-gradient(60% 50% at 70% 0%,#8b5cf655,transparent),radial-gradient(50% 45% at 10% 100%,#ec489933,transparent),#0c0a1f}
 .app[data-tab=fun],.app[data-tab=noitu],.app[data-tab=caro],.app[data-tab=chess]{background:radial-gradient(55% 45% at 85% 0%,#ff7a6b33,transparent),radial-gradient(50% 45% at 5% 100%,#a78bfa2e,transparent),var(--bg)}
 .app[data-tab=work]{background:radial-gradient(60% 45% at 80% 0%,#94a3b833,transparent),#0f141c}
-.app[data-tab=moments]{background:radial-gradient(70% 55% at 50% -10%,#ffe0913d,transparent),#0a0a0b}
-.app[data-tab=moments]::before,.app[data-tab=moments]::after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(90px);opacity:.28;pointer-events:none;animation:drift 14s ease-in-out infinite alternate}
-.app[data-tab=moments]::before{width:420px;height:420px;background:#ffc83d;right:5%;bottom:-120px}
-.app[data-tab=moments]::after{width:320px;height:320px;background:#ff8fb1;left:22%;top:-90px;animation-delay:-6s}
 
-/* ---- Lưu Trữ (kiểu Locket) ---- */
-.lk{width:100%;min-height:100vh;padding:22px clamp(14px,3vw,40px) 40px;display:flex;flex-direction:column;align-items:center}
-.lk-top{display:flex;gap:6px;padding:5px;border-radius:99px;background:#ffffff14;backdrop-filter:blur(10px);margin-bottom:18px}
-.lk-top a{padding:9px 20px;border-radius:99px;color:#fffc;text-decoration:none;font-weight:600;transition:.2s}
-.lk-top a.on{background:#ffe091;color:#1c1c1e;box-shadow:0 4px 18px #ffe09155}
-#lk{width:100%;display:flex;flex-direction:column;align-items:center}
-.lk-frame{position:relative;width:min(100%,calc(100vh - 250px));min-width:260px;aspect-ratio:1;border-radius:clamp(32px,6vw,56px);overflow:hidden;background:#1c1c1e;box-shadow:0 0 0 3px #ffe09166,0 30px 80px #000a,0 0 90px #ffe09126}
+.app[data-tab=moments]{background:radial-gradient(60% 50% at 20% 0%,#fff3c4,transparent),linear-gradient(160deg,#ffe9a8,#ffe091 45%,#ffcc4d)}
+.app[data-tab=moments]::before,.app[data-tab=moments]::after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(70px);pointer-events:none;animation:drift 14s ease-in-out infinite alternate}
+.app[data-tab=moments]::before{width:420px;height:420px;background:#fff;opacity:.55;right:4%;top:-100px}
+.app[data-tab=moments]::after{width:380px;height:380px;background:#ff9f45;opacity:.4;left:30%;bottom:-160px;animation-delay:-6s}
+
+/* ---- Lưu Trữ (kiểu Locket: nền vàng, vừa khít màn hình) ---- */
+.lk{--chrome:250px;--ink:#2b2210;width:100%;height:100vh;height:100dvh;padding:12px clamp(14px,3vw,40px);display:flex;flex-direction:column;align-items:center;overflow:hidden;color:var(--ink)}
+.lk.rev{--chrome:350px}.lk.view{--chrome:275px}
+.lk .muted,.lk .soon{color:#6b5a2e}
+.lk-top{flex:none;display:flex;gap:6px;padding:5px;border-radius:99px;background:#ffffff99;backdrop-filter:blur(10px);margin-bottom:14px;box-shadow:0 6px 20px #b8860b33}
+.lk-top a{padding:9px 20px;border-radius:99px;color:#5a4a1f;text-decoration:none;font-weight:700;transition:.2s}
+.lk-top a.on{background:#1c1c1e;color:#ffe091}
+#lk{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;overflow-y:auto;scrollbar-width:thin}
+.lk-frame{position:relative;flex:none;width:min(100%,calc(100dvh - var(--chrome) - var(--nav,0px)));aspect-ratio:1;border-radius:clamp(30px,5vw,52px);overflow:hidden;background:#1c1c1e;box-shadow:0 0 0 6px #fff,0 24px 60px #8a5a0055}
 .lk-frame video,.lk-frame>img{width:100%;height:100%;object-fit:cover;display:block}
 .lk-frame video.mirror{transform:scaleX(-1)}
 .lk-frame.pop{animation:pop .5s cubic-bezier(.2,1.5,.4,1)}
-.lk-msg{position:absolute;inset:40% 20px auto;margin:0;color:#ddd;text-align:center}
+.lk-msg{position:absolute;inset:42% 24px auto;margin:0;color:#eee;text-align:center}
 .lk-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .lk-flash.go{animation:flash .45s ease-out}
 .lk-count{position:absolute;inset:0;display:grid;place-items:center;font-size:7rem;font-weight:800;color:#ffe091;text-shadow:0 4px 30px #000;pointer-events:none}
 .lk-count b{animation:tick 1s ease-out infinite}
-.lk-pill,.lk-cap{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);max-width:88%;width:max-content;margin:0;border:0;border-radius:99px;padding:11px 22px;color:#fff;font:700 1.05rem/1.3 system-ui,sans-serif;text-align:center;background:#0008;backdrop-filter:blur(10px)}
+.lk-pill,.lk-cap{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);max-width:88%;width:max-content;margin:0;border:0;border-radius:99px;padding:11px 22px;color:#fff;font:700 1.05rem/1.3 system-ui,sans-serif;text-align:center;background:#0009;backdrop-filter:blur(10px)}
 .lk-cap{width:84%}.lk-cap::placeholder{color:#fffb}.lk-cap:focus{outline:2px solid #ffe091;box-shadow:none}
 .s1{background:#ffe091;color:#1c1c1e}.s2{background:#fff;color:#1c1c1e}.s3{background:#ff8fb1;color:#fff}
-.lk-bar{width:min(100%,520px);display:flex;justify-content:space-around;align-items:center;margin:26px 0 8px}
-.lk-side{width:56px;height:56px;border-radius:50%;border:1px solid #ffffff1f;background:#ffffff14;backdrop-filter:blur(8px);color:#fff;font-size:1.4rem;display:grid;place-items:center;cursor:pointer;transition:.2s}
-.lk-side:hover{background:#ffffff2e;transform:scale(1.08)}
-.lk-shot{width:88px;height:88px;border-radius:50%;border:6px solid #ffe091;background:#fff;box-shadow:0 0 0 5px #0a0a0b inset,0 0 36px #ffe09166;cursor:pointer;transition:transform .12s}
-.lk-shot:hover{transform:scale(1.06)}.lk-shot:active{transform:scale(.9)}
-.lk-send{width:88px;height:88px;border-radius:50%;border:0;background:#ffe091;color:#1c1c1e;font-size:2.1rem;cursor:pointer;box-shadow:0 0 40px #ffe09166;transition:.15s}
+.lk-bar{flex:none;width:min(100%,520px);display:flex;justify-content:space-around;align-items:center;margin:14px 0 0}
+.lk-side{width:52px;height:52px;border-radius:50%;border:0;background:#fffc;color:#1c1c1e;font-size:1.35rem;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 16px #b8860b33;transition:.2s}
+.lk-side:hover{background:#fff;transform:scale(1.1)}
+.lk-shot{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#1c1c1e;box-shadow:0 0 0 4px #1c1c1e,0 10px 28px #8a5a0066;cursor:pointer;transition:transform .12s}
+.lk-shot:hover{transform:scale(1.07)}.lk-shot:active{transform:scale(.9)}
+.lk-send{width:76px;height:76px;border-radius:50%;border:0;background:#1c1c1e;color:#ffe091;font-size:1.9rem;cursor:pointer;box-shadow:0 10px 28px #8a5a0066;transition:.15s}
 .lk-send:hover{transform:scale(1.08) rotate(-8deg)}.lk-send:disabled{opacity:.5}
-.lk-tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
-.lk-tools button{border:1px solid #ffffff22;background:#ffffff12;color:#fff;border-radius:99px;padding:7px 13px;transition:.15s}
-.lk-tools button.on{background:#ffe091;color:#1c1c1e;border-color:#ffe091}
-.lk-tools .dot{width:34px;height:34px;padding:0;border-radius:50%}
-.lk-stats{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:6px}
-.lk-stats span{padding:8px 16px;border-radius:99px;background:#ffffff14;border:1px solid #ffffff1a}
-.lk-day{align-self:flex-start;margin:22px 0 10px;font-size:1rem;color:#ffe091}
+.lk-tools{flex:none;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.lk-tools button{border:0;background:#ffffffb3;color:#2b2210;border-radius:99px;padding:7px 14px;font-weight:600;transition:.15s}
+.lk-tools button:hover{background:#fff}
+.lk-tools button.on{background:#1c1c1e;color:#ffe091}
+.lk-tools .dot{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid #fff}
+.lk-tools .dot.on{box-shadow:0 0 0 3px #1c1c1e}
+.lk-stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:4px}
+.lk-stats span{padding:8px 16px;border-radius:99px;background:#ffffffb3;font-weight:700}
+.lk-day{align-self:flex-start;margin:20px 0 10px;font-size:1rem;color:#5a4a1f}
 .lk-grid{width:100%;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px}
-.lk-grid button{position:relative;padding:0;border:0;aspect-ratio:1;border-radius:26px;overflow:hidden;background:#1c1c1e;cursor:pointer;animation:rise .5s both;animation-delay:calc(var(--n)*35ms);transition:transform .25s,box-shadow .25s}
-.lk-grid button:hover{transform:translateY(-6px) scale(1.03) rotate(-1deg);box-shadow:0 18px 40px #000a,0 0 0 2px #ffe091}
+.lk-grid button{position:relative;padding:0;border:4px solid #fff;aspect-ratio:1;border-radius:28px;overflow:hidden;background:#fff;cursor:pointer;box-shadow:0 8px 20px #8a5a0033;animation:rise .5s both;animation-delay:calc(var(--n)*35ms);transition:transform .25s,box-shadow .25s}
+.lk-grid button:hover{transform:translateY(-6px) scale(1.03) rotate(-1deg);box-shadow:0 18px 36px #8a5a0066}
 .lk-grid img{width:100%;height:100%;object-fit:cover;display:block}
 .lk-grid small{position:absolute;left:8px;right:8px;bottom:8px;border-radius:99px;padding:5px 10px;background:#000a;color:#fff;font-weight:600;opacity:0;transform:translateY(6px);transition:.25s;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lk-grid button:hover small{opacity:1;transform:none}
-.lk-stage{position:relative;width:100%;min-height:calc(100vh - 150px);border-radius:36px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 12px;isolation:isolate}
-.lk-bg{position:absolute;inset:-40px;z-index:-1;background-size:cover;background-position:center;filter:blur(50px) brightness(.45) saturate(1.4)}
+.lk-stage{position:relative;flex:1;min-height:0;width:100%;border-radius:36px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;isolation:isolate}
+.lk-bg{position:absolute;inset:-40px;z-index:-1;background-size:cover;background-position:center;filter:blur(50px) saturate(1.5) brightness(1.1);opacity:.85}
 .lk-stage .lk-frame{animation:slide .35s cubic-bezier(.2,.9,.3,1)}
-.lk-date{color:#fffc;margin:16px 0 0}
+.lk-date{margin:12px 0 0;font-weight:700}
 .lk-heart{position:fixed;z-index:60;font-size:1.8rem;pointer-events:none;animation:fly .95s ease-out forwards}
 @keyframes pop{from{transform:scale(.7) rotate(-6deg);opacity:0}}
 @keyframes flash{from{opacity:.95}}
@@ -240,4 +245,4 @@ details{border-bottom:1px solid var(--line);padding:8px 0}
 @keyframes slide{from{opacity:0;transform:translateX(30px) scale(.96)}}
 @keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 @media(prefers-reduced-motion:reduce){.lk *,.lk{animation:none!important}}
-@media(max-width:800px){.lk{padding-bottom:90px}.lk-frame{width:min(100%,calc(100vh - 330px))}}
+@media(max-width:800px){.lk{--nav:76px;height:calc(100dvh - 76px)}}

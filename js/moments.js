@@ -24,6 +24,7 @@
       document.body.append(h); setTimeout(() => h.remove(), 1000);
     }
   }
+  const mode = m => { const k = $('.lk'); k.classList.remove('rev', 'view'); if (m) k.classList.add(m); };
   function shell(tab) {
     el.innerHTML = `<div class="lk"><div class="lk-top"><a class="${tab === 'cam' ? 'on' : ''}" href="#moments">📷 Chụp</a><a class="${tab === 'his' ? 'on' : ''}" href="#moments/history">🔶 Lịch sử</a></div><div id="lk"></div></div>`;
   }
@@ -40,7 +41,10 @@
         const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: face, width: { ideal: 1920 } }, audio: false });
         if (my !== seq) return s.getTracks().forEach(t => t.stop());
         stream = s; video.srcObject = s; video.classList.toggle('mirror', face === 'user');
-      } catch (e) { msg.textContent = 'Chưa mở được camera. Bạn vẫn có thể bấm 🖼️ để chọn ảnh.'; }
+      } catch (e) {
+        const why = e.name === 'NotAllowedError' ? 'Trình duyệt đang chặn camera: bấm biểu tượng ổ khóa cạnh địa chỉ web, cho phép Camera rồi tải lại trang.' : e.name === 'NotFoundError' ? 'Máy này không có camera.' : 'Chưa mở được camera (' + e.name + ').';
+        msg.textContent = why + ' Bạn vẫn có thể bấm 🖼️ để chọn ảnh.';
+      }
     };
     const snap = () => {
       if (!video.videoWidth) return;
@@ -72,6 +76,7 @@
       <div class="lk-tools" id="sty">${[0, 1, 2, 3].map(i => `<button class="dot s${i}${i ? '' : ' on'}" data-s="${i}" aria-label="Kiểu tiêu đề ${i + 1}"></button>`).join('')}</div>
       <div class="lk-tools" id="emo">${ICONS.map(i => `<button>${i}</button>`).join('')}</div>
       <div class="lk-bar"><button class="lk-side" id="no" aria-label="Chụp lại">✕</button><button class="lk-send" id="ok" aria-label="Lưu">➤</button><span class="lk-side" style="visibility:hidden"></span></div>`;
+    mode('rev');
     const cap = $('.lk-cap');
     $('#sty').onclick = e => { const b = e.target.closest('button'); if (!b) return; style = +b.dataset.s; cap.className = `lk-cap s${style}`; $('#sty').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
     $('#emo').onclick = e => { const b = e.target.closest('button'); if (b && cap.value.length < 58) { cap.value += b.textContent; cap.focus(); } };
@@ -117,7 +122,7 @@
     return n;
   }
   function grid() {
-    viewing = -1;
+    viewing = -1; mode();
     if (!items.length) { $('#lk').innerHTML = '<div class="soon">Chưa có khoảnh khắc nào. Bấm “Chụp” để lưu cái đầu tiên.</div>'; return; }
     const groups = []; items.forEach((m, i) => { const k = day(m.created_at), g = groups[groups.length - 1]; g && g.k === k ? g.l.push([m, i]) : groups.push({ k, t: label(m.created_at), l: [[m, i]] }); });
     const s = streak();
@@ -130,7 +135,7 @@
   async function open(i) {
     i = Math.max(0, Math.min(items.length - 1, i)); viewing = i;
     const m = items[i];
-    $('#lk').onclick = null;
+    $('#lk').onclick = null; mode('view');
     $('#lk').innerHTML = `<div class="lk-stage"><div class="lk-bg" style="background-image:url('${m.turl}')"></div>
       <div class="lk-frame"><img alt="" src="${m.turl}">${m.caption ? `<p class="lk-pill s${m.style || 0}">${esc(m.caption)}</p>` : ''}</div>
       <p class="lk-date">${when(m.created_at)}</p>
