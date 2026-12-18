@@ -1,23 +1,28 @@
-/* Lưu Trữ: khoảnh khắc kiểu Locket (ảnh vuông + tiêu đề, chụp hoặc chọn ảnh, lịch sử theo ngày). */
+/* Lưu Trữ: khoảnh khắc kiểu Locket (chụp/đăng ảnh + tiêu đề, lịch sử, bạn bè, bình luận). */
 (function () {
   const THEMES = [['🌸', '241 95 121', '55 135 255'], ['💙', '55 135 255', '255 176 0'], ['🍃', '34 197 94', '241 95 121'], ['🔮', '88 81 219', '255 176 0'], ['🍊', '255 176 0', '88 81 219']];
   const TABLE = 'locket_moments', BUCKET = 'locket', ICONS = ['❤️', '😂', '🥰', '✨', '🔥', '😴'];
-  let el, sb, user, stream, face = 'environment', delay = 0, cd = null, shot = null, items = [], seq = 0, viewing = -1, style = 0;
+  let el, sb, user, stream, face = 'environment', delay = 0, cd = null, shot = null, seq = 0, viewing = -1, style = 0, only = false;
+  let items = [], fitems = [], list = [], panel = null, social = null;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const $ = s => el.querySelector(s);
   const q = async p => { const { data, error } = await p; if (error) throw error; return data; };
   const fail = e => alert('Không thực hiện được: ' + e.message);
+  const myName = () => (typeof displayName === 'function' ? displayName(user) : (user.email || 'Bạn'));
+  const ownerOf = m => m.user_id === user.id ? myName() : (Social.nameOf(m.user_id) || 'Bạn bè');
   const day = s => { const d = new Date(s); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
   const label = s => { const d = new Date(s), n = new Date(); if (day(s) === day(n)) return 'Hôm nay'; n.setDate(n.getDate() - 1); return day(s) === day(n) ? 'Hôm qua' : d.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }); };
   const when = s => new Date(s).toLocaleString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const stop = () => { clearInterval(cd); cd = null; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+  const closePanel = () => { if (panel) panel.destroy(); panel = null; };
   const crop = (src, w, h, size, mirror) => {
     const s = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = Math.min(size, s);
     const g = c.getContext('2d'); if (mirror) { g.translate(c.width, 0); g.scale(-1, 1); }
     g.drawImage(src, (w - s) / 2, (h - s) / 2, s, s, 0, 0, c.width, c.height); return c;
   };
   const toBlob = (c, k) => new Promise(r => c.toBlob(r, 'image/jpeg', k));
-  function burst(from) {                                    // mưa tim khi lưu xong
+  const sqlHint = e => `<div class="soon">Chưa tải được: ${esc(e.message)}<br>Hãy chạy các file supabase/luu-tru.sql rồi supabase/luu-tru-ban-be.sql trong Supabase &gt; SQL Editor.</div>`;
+  function burst(from) {
     const b = from.getBoundingClientRect();
     for (let i = 0; i < 16; i++) {
       const h = document.createElement('span'); h.className = 'lk-heart'; h.textContent = ['❤️', '💛', '✨', '💖'][i % 4];
@@ -33,11 +38,12 @@
   };
   const themeNow = () => { let i = 0; try { i = +localStorage.getItem('lk-theme') || 0; } catch (e) { /* bỏ qua */ } return Math.min(i, THEMES.length - 1); };
   function shell(tab) {
-    const cur = themeNow();
+    closePanel();
+    const cur = themeNow(), T = (k, h, t) => `<a class="${tab === k ? 'on' : ''}" href="${h}">${t}</a>`;
     el.innerHTML = `<div class="lk"><div class="lk-float" aria-hidden="true">${['✨:6%:12%:0', '💙:90%:20%:1.5', '😘:4%:70%:3', '🌸:93%:72%:2', '⭐:48%:3%:4', '💛:14%:42%:5'].map(s => { const [e, x, y, d] = s.split(':'); return `<i style="left:${x};top:${y};animation-delay:-${d}s">${e}</i>`; }).join('')}</div>
-      <div class="lk-head"><div class="lk-top"><a class="${tab === 'cam' ? 'on' : ''}" href="#moments">📷 Chụp</a><a class="${tab === 'his' ? 'on' : ''}" href="#moments/history">💞 Lịch sử</a></div>
+      <div class="lk-head"><div class="lk-top">${T('cam', '#moments', '📷 Chụp')}${T('his', '#moments/history', '💞 Của tôi')}${T('fr', '#moments/friends', '👥 Bạn bè')}</div>
       <div class="lk-theme" aria-label="Chọn tông màu">${THEMES.map((t, i) => `<button data-t="${i}" class="${i === cur ? 'on' : ''}" aria-label="Tông màu ${i + 1}">${t[0]}</button>`).join('')}</div></div><div id="lk"></div></div>`;
-    el.querySelector('.lk-theme').onclick = e => { const b = e.target.closest('button'); if (!b) return; setTheme(+b.dataset.t); el.querySelectorAll('.lk-theme button').forEach(x => x.classList.toggle('on', x === b)); };
+    $('.lk-theme').onclick = e => { const b = e.target.closest('button'); if (!b) return; setTheme(+b.dataset.t); el.querySelectorAll('.lk-theme button').forEach(x => x.classList.toggle('on', x === b)); };
   }
 
   async function camera() {
@@ -66,7 +72,7 @@
     $('#flip').onclick = () => { face = face === 'user' ? 'environment' : 'user'; start(); };
     $('#tm').onclick = e => { delay = delay === 0 ? 3 : delay === 3 ? 10 : 0; e.target.textContent = `⏱ Hẹn giờ: ${delay ? delay + 's' : 'tắt'}`; };
     $('.lk-shot').onclick = () => {
-      if (cd) { clearInterval(cd); cd = null; $('.lk-count').innerHTML = ''; return; }       // bấm lại để hủy
+      if (cd) { clearInterval(cd); cd = null; $('.lk-count').innerHTML = ''; return; }
       if (!delay) return snap();
       let n = delay; const show = () => { $('.lk-count').innerHTML = `<b>${n}</b>`; }; show();
       cd = setInterval(() => { if (--n <= 0) { clearInterval(cd); cd = null; $('.lk-count').innerHTML = ''; snap(); } else show(); }, 1000);
@@ -80,50 +86,59 @@
   }
 
   async function review(canvas) {
-    stop(); seq++; style = 0;
+    stop(); seq++; style = 0; only = false;
     const full = await toBlob(canvas, .85), thumb = await toBlob(crop(canvas, canvas.width, canvas.height, 360, false), .8);
     shot = { full, thumb, url: URL.createObjectURL(full) };
     $('#lk').innerHTML = `<div class="lk-frame pop"><img alt="Ảnh vừa chụp" src="${shot.url}"><input class="lk-cap" maxlength="60" placeholder="Thêm tiêu đề…" aria-label="Tiêu đề"></div>
       <div class="lk-tools" id="sty">${[0, 1, 2, 3, 4, 5].map(i => `<button class="dot s${i}${i ? '' : ' on'}" data-s="${i}" aria-label="Kiểu tiêu đề ${i + 1}"></button>`).join('')}</div>
-      <div class="lk-tools" id="emo">${ICONS.map(i => `<button>${i}</button>`).join('')}</div>
+      <div class="lk-tools" id="emo">${ICONS.map(i => `<button>${i}</button>`).join('')}<button id="lock">👥 Bạn bè thấy</button></div>
       <div class="lk-bar"><button class="lk-side" id="no" aria-label="Chụp lại">✕</button><button class="lk-send" id="ok" aria-label="Lưu">➤</button><span class="lk-side" style="visibility:hidden"></span></div>`;
     mode('rev');
     const cap = $('.lk-cap');
     $('#sty').onclick = e => { const b = e.target.closest('button'); if (!b) return; style = +b.dataset.s; cap.className = `lk-cap s${style}`; $('#sty').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
-    $('#emo').onclick = e => { const b = e.target.closest('button'); if (b && cap.value.length < 58) { cap.value += b.textContent; cap.focus(); } };
+    $('#emo').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'lock') { only = !only; b.textContent = only ? '🔒 Chỉ mình tôi' : '👥 Bạn bè thấy'; return; }
+      if (cap.value.length < 58) { cap.value += b.textContent; cap.focus(); }
+    };
     $('#no').onclick = () => { URL.revokeObjectURL(shot.url); shot = null; camera(); };
     $('#ok').onclick = save;
   }
 
   async function save() {
     const s = shot, caption = $('.lk-cap').value.trim(), id = crypto.randomUUID(), base = `${user.id}/${id}`;
-    $('#ok').disabled = true;
-    const bar = Progress.show('Đang lưu khoảnh khắc');
+    const btn = $('#ok'); btn.disabled = true;
+    const bar = { set: p => { btn.textContent = Math.round(p) + '%'; btn.style.fontSize = '1.1rem'; }, done: async () => { btn.textContent = '✓'; }, close: () => { btn.textContent = '➤'; btn.style.fontSize = ''; } };
     try {
       await Progress.upload(sb, BUCKET, base + '.jpg', s.full, 'image/jpeg', p => bar.set(p));
       await q(sb.storage.from(BUCKET).upload(base + '_t.jpg', s.thumb, { contentType: 'image/jpeg' }));
-      const { error } = await sb.from(TABLE).insert({ id, path: base + '.jpg', thumb: base + '_t.jpg', caption, style });
+      const row = { id, path: base + '.jpg', thumb: base + '_t.jpg', caption, style };
+      if (only) row.only_me = true;
+      const { error } = await sb.from(TABLE).insert(row);
       if (error) { await sb.storage.from(BUCKET).remove([base + '.jpg', base + '_t.jpg']); throw error; }
       URL.revokeObjectURL(s.url); shot = null; items = [];
-      burst($('.lk-send')); await bar.done(); setTimeout(() => { location.hash = 'moments/history'; }, 500);
-    } catch (e) { bar.close(); $('#ok').disabled = false; fail(e); }
+      burst(btn); await bar.done(); setTimeout(() => { location.hash = 'moments/history'; }, 500);
+    } catch (e) { bar.close(); btn.disabled = false; fail(e); }
   }
 
-  async function load(more) {
+  async function fetchRows(target, more, mine) {
     let qy = sb.from(TABLE).select('*').order('created_at', { ascending: false }).limit(60);
-    if (more && items.length) qy = qy.lt('created_at', items[items.length - 1].created_at);
-    const rows = await q(qy), hasMore = rows.length === 60;
+    qy = mine ? qy.eq('user_id', user.id) : qy.neq('user_id', user.id);
+    if (more && target.length) qy = qy.lt('created_at', target[target.length - 1].created_at);
+    const rows = await q(qy);
     if (rows.length) {
       const urls = await q(sb.storage.from(BUCKET).createSignedUrls(rows.map(r => r.thumb), 3600));
       rows.forEach((r, i) => { r.turl = urls[i].signedUrl; });
     }
-    items = more ? items.concat(rows) : rows; items.more = hasMore;
+    const all = more ? target.concat(rows) : rows; all.more = rows.length === 60; return all;
   }
+  const loadMine = async more => { items = await fetchRows(items, more, true); };
+  const loadFriends = async more => { fitems = await fetchRows(fitems, more, false); };
+
   async function history() {
     const my = ++seq; shell('his');
     $('#lk').innerHTML = '<p class="muted">Đang tải…</p>';
-    try { items.length || await Progress.wait('Đang mở kho khoảnh khắc', load(false)); }
-    catch (e) { if (my === seq) $('#lk').innerHTML = `<div class="soon">Chưa tải được: ${esc(e.message)}<br>Nếu đây là lần đầu, hãy chạy file supabase/luu-tru.sql trong Supabase &gt; SQL Editor.</div>`; return; }
+    try { items.length || await loadMine(false); } catch (e) { if (my === seq) $('#lk').innerHTML = sqlHint(e); return; }
     if (my === seq) grid();
   }
   function streak() {
@@ -132,45 +147,80 @@
     while (have.has(day(d))) { n++; d.setDate(d.getDate() - 1); }
     return n;
   }
-  function grid() {
-    viewing = -1; mode();
-    if (!items.length) { $('#lk').innerHTML = '<div class="lk-hero"><h3>Best friends first ✨</h3><p class="muted">Chưa có khoảnh khắc nào. Bấm “Chụp” để lưu cái đầu tiên 💙</p></div>'; return; }
-    const groups = []; items.forEach((m, i) => { const k = day(m.created_at), g = groups[groups.length - 1]; g && g.k === k ? g.l.push([m, i]) : groups.push({ k, t: label(m.created_at), l: [[m, i]] }); });
-    const s = streak();
-    $('#lk').innerHTML = `<div class="lk-stats"><span>📸 ${items.length}${items.more ? '+' : ''} khoảnh khắc</span>${s ? `<span>🔥 ${s} ngày liên tiếp</span>` : ''}</div>`
-      + groups.map(g => `<h4 class="lk-day">${g.t}</h4><div class="lk-grid">${g.l.map(([m, i], n) => `<button data-i="${i}" style="--n:${n}"><img loading="lazy" alt="${esc(m.caption || 'Khoảnh khắc')}" src="${m.turl}"><span class="av">${esc((user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name) || user.email || '?').trim()[0].toUpperCase())}</span>${m.caption ? `<small>${esc(m.caption)}</small>` : ''}</button>`).join('')}</div>`).join('')
-      + (items.more ? '<button class="back" id="more" style="margin-top:20px">Xem thêm</button>' : '');
+  function renderGrid(arr, head, empty, more) {
+    viewing = -1; list = arr; mode(); closePanel();
+    const groups = []; arr.forEach((m, i) => { const k = day(m.created_at), g = groups[groups.length - 1]; g && g.k === k ? g.l.push([m, i]) : groups.push({ k, t: label(m.created_at), l: [[m, i]] }); });
+    $('#lk').innerHTML = head + (arr.length ? groups.map(g => `<h4 class="lk-day">${g.t}</h4><div class="lk-grid">${g.l.map(([m, i], n) => `<button data-i="${i}" style="--n:${n}"><img loading="lazy" alt="${esc(m.caption || 'Khoảnh khắc')}" src="${m.turl}">${Social.av(ownerOf(m))}${m.caption ? `<small>${esc(m.caption)}</small>` : ''}</button>`).join('')}</div>`).join('') + (arr.more ? '<button class="back" id="more" style="margin-top:20px">Xem thêm</button>' : '') : empty);
     $('#lk').onclick = e => { const b = e.target.closest('.lk-grid button'); if (b) open(+b.dataset.i); };
-    const m = $('#more'); if (m) m.onclick = async () => { try { await load(true); grid(); } catch (err) { fail(err); } };
+    const m = $('#more'); if (m) m.onclick = async () => { try { await more(); } catch (err) { fail(err); } };
   }
-  async function open(i) {
-    i = Math.max(0, Math.min(items.length - 1, i)); viewing = i;
-    const m = items[i];
-    $('#lk').onclick = null; mode('view');
-    $('#lk').innerHTML = `<div class="lk-stage"><div class="lk-bg" style="background-image:url('${m.turl}')"></div>
-      <div class="lk-frame"><img alt="" src="${m.turl}">${m.caption ? `<p class="lk-pill s${m.style || 0}">${esc(m.caption)}</p>` : ''}</div>
-      <p class="lk-date">${when(m.created_at)}</p>
-      <div class="lk-bar"><button class="lk-side" id="bk" aria-label="Về lưới">✕</button><button class="lk-side" id="pv" aria-label="Ảnh trước">‹</button><button class="lk-side" id="nx" aria-label="Ảnh sau">›</button><button class="lk-side" id="rm" aria-label="Xóa">🗑️</button></div></div>`;
-    $('#bk').onclick = grid; $('#pv').onclick = () => open(i - 1); $('#nx').onclick = () => open(i + 1);
-    $('#rm').onclick = async () => {
-      if (!confirm('Xóa khoảnh khắc này?')) return;
-      try { await q(sb.from(TABLE).delete().eq('id', m.id)); await sb.storage.from(BUCKET).remove([m.path, m.thumb]); items.splice(i, 1); grid(); } catch (e) { fail(e); }
+  function grid() {
+    const s = streak();
+    renderGrid(items, `<div class="lk-stats"><span>📸 ${items.length}${items.more ? '+' : ''} khoảnh khắc</span>${s ? `<span>🔥 ${s} ngày liên tiếp</span>` : ''}</div>`,
+      '<div class="lk-hero"><h3>Best friends first ✨</h3><p class="muted">Chưa có khoảnh khắc nào. Bấm “Chụp” để lưu cái đầu tiên 💙</p></div>',
+      async () => { await loadMine(true); grid(); });
+  }
+
+  async function friendsTab() {
+    const my = ++seq; shell('fr');
+    $('#lk').innerHTML = '<p class="muted">Đang tải…</p>';
+    try { await social; await loadFriends(false); } catch (e) { if (my === seq) $('#lk').innerHTML = sqlHint(e); return; }
+    if (my === seq) renderFriends();
+  }
+  function renderFriends() {
+    const { me, friends } = Social.state();
+    const head = `<div class="fr-top"><div class="fr-key"><small>Mã kết bạn của bạn</small><b>${esc(me.my_key)}</b><button class="back" id="cpy">Sao chép</button></div>
+      <form class="fr-add" id="fradd"><input id="frk" placeholder="Nhập mã của bạn bè, vd 3F9A-27C1" maxlength="12" autocomplete="off" aria-label="Mã bạn bè"><button>Kết bạn 💞</button></form></div>
+      <div class="fr-chips">${friends.length ? friends.map(f => `<span class="fr-chip">${Social.av(f.fname)}${esc(f.fname)}<button data-u="${f.fid}" aria-label="Hủy kết bạn">✕</button></span>`).join('') : '<span class="muted">Chưa có bạn. Gửi mã của bạn cho người thân để họ nhập nhé.</span>'}</div>`;
+    renderGrid(fitems, head, '<div class="lk-hero"><h3>Chưa có ảnh từ bạn bè 💌</h3><p class="muted">Khi bạn bè đăng khoảnh khắc, ảnh sẽ hiện ở đây.</p></div>', async () => { await loadFriends(true); renderFriends(); });
+    $('#cpy').onclick = e => navigator.clipboard.writeText(me.my_key).then(() => { e.target.textContent = 'Đã chép ✓'; }, () => { e.target.textContent = me.my_key; });
+    $('#fradd').onsubmit = async ev => {
+      ev.preventDefault(); const k = $('#frk').value.trim(); if (!k) return;
+      try { const n = await Social.addFriend(k); await loadFriends(false); renderFriends(); alert(`Đã kết bạn với ${n} 🎉`); } catch (e) { fail(e); }
     };
-    try {                                                    // thay bằng ảnh lớn khi tải xong
+    $('.fr-chips').onclick = async e => {
+      const b = e.target.closest('button'); if (!b || !confirm('Hủy kết bạn? Hai bên sẽ không còn thấy ảnh của nhau.')) return;
+      try { await Social.unfriend(b.dataset.u); await loadFriends(false); renderFriends(); } catch (err) { fail(err); }
+    };
+  }
+
+  async function open(i) {
+    i = Math.max(0, Math.min(list.length - 1, i)); viewing = i;
+    const m = list[i], mine = m.user_id === user.id, owner = ownerOf(m);
+    closePanel(); $('#lk').onclick = null; mode('view');
+    $('#lk').innerHTML = `<div class="lk-stage"><div class="lk-bg" style="background-image:url('${m.turl}')"></div>
+      <div class="lk-main"><div class="lk-frame"><img alt="" src="${m.turl}"><span class="lk-who">${Social.av(owner)}${esc(owner)}</span>${m.caption ? `<p class="lk-pill s${m.style || 0}">${esc(m.caption)}</p>` : ''}</div>
+      <p class="lk-date">${when(m.created_at)}${m.only_me ? ' · 🔒' : ''}</p>
+      <div class="lk-bar"><button class="lk-side" id="bk" aria-label="Về lưới">✕</button><button class="lk-side" id="pv" aria-label="Ảnh trước">‹</button><button class="lk-side" id="nx" aria-label="Ảnh sau">›</button><button class="lk-side cmb" id="cmb" aria-label="Bình luận">💬</button>${mine ? '<button class="lk-side" id="rm" aria-label="Xóa">🗑️</button>' : ''}</div></div>
+      <aside class="lk-cm" id="cm"></aside></div>`;
+    const back = () => (el.querySelector('.lk-top a.on[href="#moments/friends"]') ? renderFriends() : grid());
+    $('#bk').onclick = back; $('#pv').onclick = () => open(i - 1); $('#nx').onclick = () => open(i + 1);
+    $('#cmb').onclick = () => $('#cm').classList.toggle('open');
+    if (mine) $('#rm').onclick = async () => {
+      if (!confirm('Xóa khoảnh khắc này?')) return;
+      try { await q(sb.from(TABLE).delete().eq('id', m.id)); await sb.storage.from(BUCKET).remove([m.path, m.thumb]); items = items.filter(x => x !== m); list.splice(i, 1); back(); } catch (e) { fail(e); }
+    };
+    try { await social; panel = Social.panel($('#cm'), m, owner, myName(), () => $('#cm').classList.remove('open')); }
+    catch (e) { $('#cm').innerHTML = `<p class="muted" style="padding:16px">Chưa dùng được bình luận: ${esc(e.message)}<br>Hãy chạy file supabase/luu-tru-ban-be.sql.</p>`; }
+    try {
       const { signedUrl } = await q(sb.storage.from(BUCKET).createSignedUrl(m.path, 3600));
       if (viewing === i && $('.lk-frame img')) $('.lk-frame img').src = signedUrl;
     } catch (e) { /* giữ ảnh nhỏ */ }
   }
   let sx = null;
-  document.addEventListener('keydown', e => { if (viewing >= 0 && el && el.isConnected) { if (e.key === 'ArrowLeft') open(viewing - 1); if (e.key === 'ArrowRight') open(viewing + 1); if (e.key === 'Escape') grid(); } });
-  document.addEventListener('touchstart', e => { sx = viewing >= 0 ? e.touches[0].clientX : null; }, { passive: true });
+  document.addEventListener('keydown', e => {
+    if (viewing < 0 || !el || !el.isConnected || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === 'ArrowLeft') open(viewing - 1); if (e.key === 'ArrowRight') open(viewing + 1); if (e.key === 'Escape') $('#bk').click();
+  });
+  document.addEventListener('touchstart', e => { sx = viewing >= 0 && !e.target.closest('.lk-cm') ? e.touches[0].clientX : null; }, { passive: true });
   document.addEventListener('touchend', e => { if (sx === null || viewing < 0) return; const d = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(d) > 60) open(viewing + (d < 0 ? 1 : -1)); }, { passive: true });
 
   window.Moments = {
-    unmount() { seq++; stop(); viewing = -1; const a = document.getElementById('app'); if (a) { a.style.removeProperty('--accent'); a.style.removeProperty('--accent2'); } },
+    unmount() { seq++; stop(); closePanel(); viewing = -1; const a = document.getElementById('app'); if (a) { a.style.removeProperty('--accent'); a.style.removeProperty('--accent2'); } },
     mount(view, client, u, parts) {
-      el = view; sb = client; user = u; stop(); viewing = -1; setTheme(themeNow());
-      parts[0] === 'history' ? history() : camera();
+      el = view; sb = client; user = u; stop(); closePanel(); viewing = -1; setTheme(themeNow());
+      social = Social.init(sb, user, myName()); social.catch(() => { /* báo lỗi ở nơi dùng */ });
+      parts[0] === 'history' ? history() : parts[0] === 'friends' ? friendsTab() : camera();
     }
   };
 })();
