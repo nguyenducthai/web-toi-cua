@@ -79,6 +79,7 @@ const displayName = u => (u.user_metadata && u.user_metadata.full_name) || u.ema
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
 function renderNav(cur) {
+  $('#app').dataset.tab = cur;                 // mỗi tab một nền riêng (css/style.css)
   const inFun = cur === 'fun' || GAMES.some(g => g.id === cur);
   $('#nav').innerHTML = TABS.map(t => {
     let h = `<a href="#${t.id}" class="${t.id === cur ? 'on' : ''}"><span class="ni">${ICON[t.icon]}</span>${t.name}</a>`;
@@ -111,7 +112,7 @@ function route() {
     return Reading.mount(v, sb, user, parts);
   }
   Reading.unmount();
-  if (t.id === 'moments') return Moments.mount(v, sb, user, parts);
+  if (t.id === 'moments') { v.className = 'view gamemode'; return Moments.mount(v, sb, user, parts); }
   if (t.id === 'mystic') return Mystic.mount(v, parts);
   if (t.id === 'overview') {
     v.innerHTML = `<h2>Xin chào, ${esc(displayName(user))} 👋</h2><p class="muted">Chọn một khu vực để bắt đầu.</p>
