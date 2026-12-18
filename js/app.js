@@ -3,6 +3,7 @@ const TABS = [
   { id: 'overview', icon: 'overview', name: 'Tổng quan' },
   { id: 'study', icon: 'study', name: 'Học tập', desc: 'Ghi chú, lịch học, bài tập', soon: true },
   { id: 'read',  icon: 'read', name: 'Đọc sách', desc: 'Thư viện PDF và giờ đọc mỗi ngày' },
+  { id: 'moments', icon: 'moments', name: 'Lưu Trữ', desc: 'Khoảnh khắc kiểu Locket' },
   { id: 'mystic', icon: 'mystic', name: 'Li Kỳ', desc: 'Tử vi và Tarot' },
   { id: 'fun',   icon: 'fun', name: 'Giải trí', desc: 'Các trò chơi nhỏ' },
   { id: 'work',  icon: 'work', name: 'Công việc', desc: 'Việc cần làm, dự án', soon: true }
@@ -94,6 +95,7 @@ function route() {
   const [id, ...parts] = (location.hash.slice(1) || 'overview').split('/');
   const v = $('#view'), g = GAMES.find(x => x.id === id);
   v.className = g ? 'view gamemode' : 'view';
+  if (id !== 'moments') Moments.unmount();
   if (!g) GameKit.unmount();
   if (g) {                                   // màn hình game
     Reading.unmount();
@@ -109,6 +111,7 @@ function route() {
     return Reading.mount(v, sb, user, parts);
   }
   Reading.unmount();
+  if (t.id === 'moments') return Moments.mount(v, sb, user, parts);
   if (t.id === 'mystic') return Mystic.mount(v, parts);
   if (t.id === 'overview') {
     v.innerHTML = `<h2>Xin chào, ${esc(displayName(user))} 👋</h2><p class="muted">Chọn một khu vực để bắt đầu.</p>
@@ -138,7 +141,7 @@ $('#tabSignup').onclick = () => setMode('signup');
 $('#authForm').addEventListener('submit', submit);
 $('#eye').onclick = () => { const p = $('#pass'); p.type = p.type === 'password' ? 'text' : 'password'; };
 $('#logout').innerHTML = ICON.logout;
-$('#logout').onclick = async () => { await Reading.unmount(); if (sb) sb.auth.signOut(); };
+$('#logout').onclick = async () => { Moments.unmount(); await Reading.unmount(); if (sb) sb.auth.signOut(); };
 window.addEventListener('hashchange', route);
 const roomParam = new URLSearchParams(location.search).get('room');
 if (roomParam) { pendingRoom = roomParam.toUpperCase(); const gm = new URLSearchParams(location.search).get('game');

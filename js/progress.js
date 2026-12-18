@@ -36,3 +36,19 @@
   }
   window.Progress = { show, wait };
 })();
+// Tải lên Supabase Storage bằng XHR để có phần trăm thật
+Progress.upload = async (sb, bucket, path, body, type, onPct) => {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) throw new Error('phiên đăng nhập đã hết, hãy đăng nhập lại');
+  await new Promise((ok, no) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', `${new URL(APP_CONFIG.url.trim()).origin}/storage/v1/object/${bucket}/${path}`);
+    x.setRequestHeader('Authorization', 'Bearer ' + data.session.access_token);
+    x.setRequestHeader('apikey', APP_CONFIG.key.trim());
+    x.setRequestHeader('Content-Type', type);
+    x.upload.onprogress = e => { if (e.lengthComputable) onPct(e.loaded / e.total * 100); };
+    x.onload = () => { if (x.status < 300) return ok(); let m = 'lỗi ' + x.status; try { m = JSON.parse(x.responseText).message || m; } catch (e) { /* giữ mã lỗi */ } no(new Error(m)); };
+    x.onerror = () => no(new Error('mất kết nối khi đang tải lên'));
+    x.send(body);
+  });
+};
