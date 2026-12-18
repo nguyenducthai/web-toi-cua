@@ -1,5 +1,6 @@
 /* Lưu Trữ: khoảnh khắc kiểu Locket (ảnh vuông + tiêu đề, chụp hoặc chọn ảnh, lịch sử theo ngày). */
 (function () {
+  const THEMES = [['🌸', '241 95 121', '55 135 255'], ['💙', '55 135 255', '255 176 0'], ['🍃', '34 197 94', '241 95 121'], ['🔮', '88 81 219', '255 176 0'], ['🍊', '255 176 0', '88 81 219']];
   const TABLE = 'locket_moments', BUCKET = 'locket', ICONS = ['❤️', '😂', '🥰', '✨', '🔥', '😴'];
   let el, sb, user, stream, face = 'environment', delay = 0, cd = null, shot = null, items = [], seq = 0, viewing = -1, style = 0;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -25,8 +26,18 @@
     }
   }
   const mode = m => { const k = $('.lk'); k.classList.remove('rev', 'view'); if (m) k.classList.add(m); };
+  const setTheme = i => {
+    const t = THEMES[i] || THEMES[0], app = document.getElementById('app');
+    app.style.setProperty('--accent', t[1]); app.style.setProperty('--accent2', t[2]);
+    try { localStorage.setItem('lk-theme', i); } catch (e) { /* bỏ qua */ }
+  };
+  const themeNow = () => { let i = 0; try { i = +localStorage.getItem('lk-theme') || 0; } catch (e) { /* bỏ qua */ } return Math.min(i, THEMES.length - 1); };
   function shell(tab) {
-    el.innerHTML = `<div class="lk"><div class="lk-top"><a class="${tab === 'cam' ? 'on' : ''}" href="#moments">📷 Chụp</a><a class="${tab === 'his' ? 'on' : ''}" href="#moments/history">🔶 Lịch sử</a></div><div id="lk"></div></div>`;
+    const cur = themeNow();
+    el.innerHTML = `<div class="lk"><div class="lk-float" aria-hidden="true">${['✨:6%:12%:0', '💙:90%:20%:1.5', '😘:4%:70%:3', '🌸:93%:72%:2', '⭐:48%:3%:4', '💛:14%:42%:5'].map(s => { const [e, x, y, d] = s.split(':'); return `<i style="left:${x};top:${y};animation-delay:-${d}s">${e}</i>`; }).join('')}</div>
+      <div class="lk-head"><div class="lk-top"><a class="${tab === 'cam' ? 'on' : ''}" href="#moments">📷 Chụp</a><a class="${tab === 'his' ? 'on' : ''}" href="#moments/history">💞 Lịch sử</a></div>
+      <div class="lk-theme" aria-label="Chọn tông màu">${THEMES.map((t, i) => `<button data-t="${i}" class="${i === cur ? 'on' : ''}" aria-label="Tông màu ${i + 1}">${t[0]}</button>`).join('')}</div></div><div id="lk"></div></div>`;
+    el.querySelector('.lk-theme').onclick = e => { const b = e.target.closest('button'); if (!b) return; setTheme(+b.dataset.t); el.querySelectorAll('.lk-theme button').forEach(x => x.classList.toggle('on', x === b)); };
   }
 
   async function camera() {
@@ -73,7 +84,7 @@
     const full = await toBlob(canvas, .85), thumb = await toBlob(crop(canvas, canvas.width, canvas.height, 360, false), .8);
     shot = { full, thumb, url: URL.createObjectURL(full) };
     $('#lk').innerHTML = `<div class="lk-frame pop"><img alt="Ảnh vừa chụp" src="${shot.url}"><input class="lk-cap" maxlength="60" placeholder="Thêm tiêu đề…" aria-label="Tiêu đề"></div>
-      <div class="lk-tools" id="sty">${[0, 1, 2, 3].map(i => `<button class="dot s${i}${i ? '' : ' on'}" data-s="${i}" aria-label="Kiểu tiêu đề ${i + 1}"></button>`).join('')}</div>
+      <div class="lk-tools" id="sty">${[0, 1, 2, 3, 4, 5].map(i => `<button class="dot s${i}${i ? '' : ' on'}" data-s="${i}" aria-label="Kiểu tiêu đề ${i + 1}"></button>`).join('')}</div>
       <div class="lk-tools" id="emo">${ICONS.map(i => `<button>${i}</button>`).join('')}</div>
       <div class="lk-bar"><button class="lk-side" id="no" aria-label="Chụp lại">✕</button><button class="lk-send" id="ok" aria-label="Lưu">➤</button><span class="lk-side" style="visibility:hidden"></span></div>`;
     mode('rev');
@@ -123,11 +134,11 @@
   }
   function grid() {
     viewing = -1; mode();
-    if (!items.length) { $('#lk').innerHTML = '<div class="soon">Chưa có khoảnh khắc nào. Bấm “Chụp” để lưu cái đầu tiên.</div>'; return; }
+    if (!items.length) { $('#lk').innerHTML = '<div class="lk-hero"><h3>Best friends first ✨</h3><p class="muted">Chưa có khoảnh khắc nào. Bấm “Chụp” để lưu cái đầu tiên 💙</p></div>'; return; }
     const groups = []; items.forEach((m, i) => { const k = day(m.created_at), g = groups[groups.length - 1]; g && g.k === k ? g.l.push([m, i]) : groups.push({ k, t: label(m.created_at), l: [[m, i]] }); });
     const s = streak();
     $('#lk').innerHTML = `<div class="lk-stats"><span>📸 ${items.length}${items.more ? '+' : ''} khoảnh khắc</span>${s ? `<span>🔥 ${s} ngày liên tiếp</span>` : ''}</div>`
-      + groups.map(g => `<h4 class="lk-day">${g.t}</h4><div class="lk-grid">${g.l.map(([m, i], n) => `<button data-i="${i}" style="--n:${n}"><img loading="lazy" alt="${esc(m.caption || 'Khoảnh khắc')}" src="${m.turl}">${m.caption ? `<small>${esc(m.caption)}</small>` : ''}</button>`).join('')}</div>`).join('')
+      + groups.map(g => `<h4 class="lk-day">${g.t}</h4><div class="lk-grid">${g.l.map(([m, i], n) => `<button data-i="${i}" style="--n:${n}"><img loading="lazy" alt="${esc(m.caption || 'Khoảnh khắc')}" src="${m.turl}"><span class="av">${esc((user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name) || user.email || '?').trim()[0].toUpperCase())}</span>${m.caption ? `<small>${esc(m.caption)}</small>` : ''}</button>`).join('')}</div>`).join('')
       + (items.more ? '<button class="back" id="more" style="margin-top:20px">Xem thêm</button>' : '');
     $('#lk').onclick = e => { const b = e.target.closest('.lk-grid button'); if (b) open(+b.dataset.i); };
     const m = $('#more'); if (m) m.onclick = async () => { try { await load(true); grid(); } catch (err) { fail(err); } };
@@ -156,9 +167,9 @@
   document.addEventListener('touchend', e => { if (sx === null || viewing < 0) return; const d = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(d) > 60) open(viewing + (d < 0 ? 1 : -1)); }, { passive: true });
 
   window.Moments = {
-    unmount() { seq++; stop(); viewing = -1; },
+    unmount() { seq++; stop(); viewing = -1; const a = document.getElementById('app'); if (a) { a.style.removeProperty('--accent'); a.style.removeProperty('--accent2'); } },
     mount(view, client, u, parts) {
-      el = view; sb = client; user = u; stop(); viewing = -1;
+      el = view; sb = client; user = u; stop(); viewing = -1; setTheme(themeNow());
       parts[0] === 'history' ? history() : camera();
     }
   };
