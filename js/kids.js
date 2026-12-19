@@ -5,6 +5,11 @@
     desc: 'Bay tên lửa đến Mặt Trời và các hành tinh, nghe kể chuyện, sưu tầm tem trong hộ chiếu vũ trụ, đố vui và chơi nhảy.',
     langs: 'Tiếng Việt · English', bg: 'linear-gradient(135deg,#1e1b4b,#4f46e5 60%,#a855f7)',
     url: 'https://solar-system-explorer-2x7.pages.dev/', author: 'Hana Luong', authorUrl: 'https://www.facebook.com/profile.php?id=61556959593724'
+  }, {
+    id: 'globe', emoji: '🌍', name: 'Quả địa cầu biết nói', en: 'World Globe', age: 'Cho bé',
+    desc: 'Xoay quả địa cầu 3D, chạm vào một đất nước để nghe kể về lá cờ, các con vật, món ăn và những địa danh nổi tiếng.',
+    langs: 'Tiếng Việt', bg: 'linear-gradient(135deg,#064e3b,#0891b2 60%,#38bdf8)',
+    url: 'https://world-globe-phi.vercel.app/', author: 'Hana Luong', authorUrl: 'https://www.facebook.com/profile.php?id=61556959593724'
   }];
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
