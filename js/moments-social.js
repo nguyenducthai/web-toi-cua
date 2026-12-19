@@ -22,7 +22,7 @@
       const key = opts.key || 'moment_id';
       let comments = [], reacts = [], replyTo = null, pick = null, dead = false, sig = '';
       host.innerHTML = `${opts.inline ? '' : `<header class="cm-h">${av(owner)}<div><b>${esc(owner)}</b><small>${ago(m.created_at)}</small></div><button class="cm-close" aria-label="Đóng">✕</button></header>
-        ${m.caption ? `<p class="cm-cap">${esc(m.caption)}</p>` : ''}`}<div class="cm-mr"></div><div class="cm-list"></div><div class="cm-reply hidden"></div>
+        ${m.caption ? `<p class="cm-cap">${esc(m.caption)}</p>` : ''}`}${opts.inline ? '' : '<div class="cm-mr"></div>'}<div class="cm-list"></div><div class="cm-reply hidden"></div>
         <form class="cm-form"><input maxlength="500" placeholder="Viết bình luận…" aria-label="Bình luận"><button aria-label="Gửi">➤</button></form>`;
       const $ = s => host.querySelector(s);
       const of = cid => reacts.filter(r => (r.comment_id || null) === (cid || null));
@@ -35,7 +35,7 @@
         return shown.map(btn).join('') + more.map(btn).join('') + `<button class="rc more" data-a="pick" data-c="${cid}" aria-label="Thả cảm xúc">☺</button>`;
       };
       const render = () => {
-        $('.cm-mr').innerHTML = chips(null, true);
+        if ($('.cm-mr')) $('.cm-mr').innerHTML = chips(null, true);
         const top = comments.filter(c => !c.parent_id), kids = id => comments.filter(c => c.parent_id === id);
         const row = (c, kid) => `<div class="cm${kid ? ' kid' : ''}">${av(c.author)}<div class="cm-b"><div class="cm-t"><b>${esc(c.author || 'Bạn')}</b> <small>${ago(c.created_at)}</small></div><p>${esc(c.body)}</p>
           <div class="cm-a">${chips(c.id, false)}<button class="lnk" data-a="reply" data-c="${c.id}" data-n="${esc(c.author)}" data-p="${c.parent_id || c.id}">Trả lời</button>${c.user_id === user.id || m.user_id === user.id ? `<button class="lnk" data-a="del" data-c="${c.id}">Xóa</button>` : ''}</div></div></div>`;

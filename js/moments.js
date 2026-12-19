@@ -214,10 +214,12 @@
     if (my === seq) renderNews();
   }
   const sum = r => { const em = [...new Set(r.rx.map(x => x.emoji))].slice(0, 3).join(''); return `<span>${r.rx.length ? `${em} ${r.rx.length}` : ''}</span>${r.nc ? `<button class="fb-nc" data-a="cm">${r.nc} bình luận</button>` : '<span></span>'}`; };
+  const REACTS = ['❤️', '😂', '😮', '😢', '👍', '🔥'];
   const liked = r => r.rx.some(x => x.user_id === user.id);
+  const likeText = r => { const m = r.rx.find(x => x.user_id === user.id); return `${m ? m.emoji : '🤍'} Thích`; };
   const card = r => `<article class="fb-card" data-id="${r.id}"><header>${Social.av(r.author)}<div><b>${esc(r.author || 'Bạn')}</b><small>${Social.ago(r.created_at)} · 👥</small></div>${r.user_id === user.id ? '<button class="fb-x" data-a="edit" aria-label="Sửa bài">✏️</button><button class="fb-x" data-a="del" aria-label="Xóa bài">🗑️</button>' : ''}</header>
     ${r.body.trim() ? `<p class="fb-body">${esc(r.body)}</p>` : ''}${r.img ? `<img class="fb-img" loading="lazy" decoding="async" alt="${esc(r.m.caption || 'Ảnh')}" src="${r.img}">${r.m.caption ? `<p class="fb-title">${esc(r.m.caption)}</p>` : ''}` : ''}
-    <div class="fb-sum">${sum(r)}</div><div class="fb-act"><button data-a="like" class="${liked(r) ? 'on' : ''}">${liked(r) ? '❤️' : '🤍'} Thích</button><button data-a="cm">💬 Bình luận</button></div><div class="fb-cm hidden"></div></article>`;
+    <div class="fb-sum">${sum(r)}</div><div class="fb-act"><div class="fb-lw"><button data-a="like" class="${liked(r) ? 'on' : ''}">${likeText(r)}</button><div class="fb-pick">${REACTS.map(e => `<button data-a="react" data-e="${e}" aria-label="Thả ${e}">${e}</button>`).join('')}</div></div><button data-a="cm">💬 Bình luận</button></div><div class="fb-cm hidden"></div></article>`;
   function renderNews() {
     mode(); closePanel(); viewing = -1;
     const me = myName();
@@ -256,17 +258,26 @@
       } catch (e) { post.textContent = 'Đăng'; post.disabled = false; fail(e); }
     };
     const more = $('#fmore'); if (more) more.onclick = async () => { try { await loadFeed(true); renderNews(); } catch (e) { fail(e); } };
+    let lp = null, fired = false;                                  // nhấn giữ nút Thích trên điện thoại để mở bảng icon
+    const feedEl = $('#feed');
+    feedEl.addEventListener('pointerdown', e => {
+      const b = e.target.closest('[data-a=like]'); if (!b || e.pointerType === 'mouse') return;
+      fired = false; lp = setTimeout(() => { fired = true; b.parentElement.classList.add('show'); navigator.vibrate && navigator.vibrate(15); }, 420);
+    });
+    ['pointerup', 'pointercancel', 'pointermove'].forEach(n => feedEl.addEventListener(n, () => clearTimeout(lp)));
     $('#feed').onclick = async e => {
+      if (!e.target.closest('.fb-pick') && !(fired && e.target.closest('[data-a=like]'))) feedEl.querySelectorAll('.fb-lw.show').forEach(x => x.classList.remove('show'));
       const b = e.target.closest('button[data-a]'), cardEl = e.target.closest('.fb-card'); if (!b || !cardEl) return;
       const r = feed.find(x => x.id === cardEl.dataset.id); if (!r) return;
-      const upd = () => { cardEl.querySelector('.fb-sum').innerHTML = sum(r); const l = cardEl.querySelector('[data-a=like]'); l.className = liked(r) ? 'on' : ''; l.textContent = `${liked(r) ? '❤️' : '🤍'} Thích`; };
+      const upd = () => { cardEl.querySelector('.fb-sum').innerHTML = sum(r); const l = cardEl.querySelector('[data-a=like]'); l.className = liked(r) ? 'on' : ''; l.textContent = likeText(r); };
       const t = tgt(r);
       try {
-        if (b.dataset.a === 'like') {
-          const mine = r.rx.find(x => x.user_id === user.id);
+        if (b.dataset.a === 'like' || b.dataset.a === 'react') {
+          cardEl.querySelector('.fb-lw').classList.remove('show');
+          if (b.dataset.a === 'like' && fired) { fired = false; return; }       // vừa nhấn giữ để mở bảng icon
+          const mine = r.rx.find(x => x.user_id === user.id), em = b.dataset.a === 'react' ? b.dataset.e : (mine ? mine.emoji : '❤️');
           if (mine) { r.rx = r.rx.filter(x => x !== mine); upd(); await q(sb.from('locket_reacts').delete().eq(t.key, t.id).is('comment_id', null).eq('user_id', user.id)); }
-          else { r.rx.push({ emoji: '❤️', user_id: user.id }); upd(); await q(sb.from('locket_reacts').insert({ [t.key]: t.id, emoji: '❤️', author: myName() })); }
-          if (r.pan) r.pan.reload();
+          if (!(mine && mine.emoji === em)) { r.rx.push({ emoji: em, user_id: user.id }); upd(); await q(sb.from('locket_reacts').insert({ [t.key]: t.id, emoji: em, author: myName() })); }
         } else if (b.dataset.a === 'cm') {
           const host = cardEl.querySelector('.fb-cm');
           if (r.pan) { r.pan.destroy(); r.pan = null; host.classList.add('hidden'); host.innerHTML = ''; }

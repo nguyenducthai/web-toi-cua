@@ -354,3 +354,10 @@ details{border-bottom:1px solid var(--line);padding:8px 0}
 .fb-edit textarea,.fb-edit input{border:1px solid #ced0d4;border-radius:10px;background:#fff;color:#050505;font:inherit;padding:10px 12px}
 .fb-edit div{display:flex;gap:8px;justify-content:flex-end}.fb-edit button{border:0;border-radius:8px;padding:8px 18px;background:#e4e6eb;color:#050505;font-weight:600}
 .fb-edit .fb-post{background:#1877f2;color:#fff;padding:8px 22px}
+
+.fb-lw{position:relative;flex:1;display:flex}.fb-lw>button{flex:1;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.fb-pick{position:absolute;bottom:calc(100% - 2px);left:0;display:flex;gap:2px;padding:6px 10px;border-radius:99px;background:#fff;box-shadow:0 6px 28px #0003;opacity:0;pointer-events:none;transform:translateY(8px) scale(.9);transform-origin:bottom left;transition:.15s;z-index:5}
+.fb-lw.show .fb-pick{opacity:1;pointer-events:auto;transform:none}
+@media(hover:hover){.fb-lw:hover .fb-pick{opacity:1;pointer-events:auto;transform:none}}
+.fb-pick button{flex:none;width:auto;border:0;background:none;font-size:1.7rem;padding:2px 5px;border-radius:50%;transition:transform .12s}
+.fb-pick button:hover{transform:translateY(-6px) scale(1.35);background:none}
