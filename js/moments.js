@@ -41,7 +41,7 @@
     closePanel();
     const cur = themeNow(), T = (k, h, t) => `<a class="${tab === k ? 'on' : ''}" href="${h}">${t}</a>`;
     el.innerHTML = `<div class="lk"><div class="lk-float" aria-hidden="true">${['✨:6%:12%:0', '💙:90%:20%:1.5', '😘:4%:70%:3', '🌸:93%:72%:2', '⭐:48%:3%:4', '💛:14%:42%:5'].map(s => { const [e, x, y, d] = s.split(':'); return `<i style="left:${x};top:${y};animation-delay:-${d}s">${e}</i>`; }).join('')}</div>
-      <div class="lk-head"><div class="lk-top">${T('cam', '#moments', '📷 Chụp')}${T('news', '#moments/news', '📰 Tin')}${T('his', '#moments/history', '💞 Của tôi')}${T('fr', '#moments/friends', '👥 Bạn bè')}</div>
+      <div class="lk-head"><div class="lk-top">${T('news', '#moments', '📰 Tin')}${T('cam', '#moments/camera', '📷 Chụp')}${T('his', '#moments/history', '💞 Của tôi')}${T('fr', '#moments/friends', '👥 Bạn bè')}</div>
       <div class="lk-theme" aria-label="Chọn tông màu">${THEMES.map((t, i) => `<button data-t="${i}" class="${i === cur ? 'on' : ''}" aria-label="Tông màu ${i + 1}">${t[0]}</button>`).join('')}</div></div><div id="lk"></div></div>`;
     $('.lk-theme').onclick = e => { const b = e.target.closest('button'); if (!b) return; setTheme(+b.dataset.t); el.querySelectorAll('.lk-theme button').forEach(x => x.classList.toggle('on', x === b)); };
   }
@@ -190,6 +190,7 @@
   }
 
   /* ---------- Tab Tin: bảng tin kiểu Facebook ---------- */
+  const EMOJIS = '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😎 🤩 🥳 😏 😴 🤔 🤗 🙄 😢 😭 😤 😡 🥺 😱 🤯 😷 🤒 👍 👎 👏 🙌 🙏 💪 👀 🔥 ✨ ⭐ 🌟 💖 ❤️ 🧡 💛 💚 💙 💜 🖤 💔 🎉 🎂 🎁 ☕ 🍜 🍕 🍰 🌸 🌈 ☀️ 🌙 🏠 📚 🎮 ⚽ 🎵 🐶 🐱 👶 🍼';
   const tgt = r => r.m ? { key: 'moment_id', id: r.m.id } : { key: 'post_id', id: r.id };
   async function loadFeed(more) {
     let qy = sb.from('locket_posts').select('*, m:locket_moments(id,path,thumb,caption,style)').order('created_at', { ascending: false }).limit(20);
@@ -212,9 +213,9 @@
     try { await social; await loadFeed(false); } catch (e) { if (my === seq) $('#lk').innerHTML = sqlHint(e); return; }
     if (my === seq) renderNews();
   }
-  const sum = r => { const em = [...new Set(r.rx.map(x => x.emoji))].slice(0, 3).join(''); return `<span>${r.rx.length ? `${em} ${r.rx.length}` : ''}</span><span>${r.nc ? `${r.nc} bình luận` : ''}</span>`; };
+  const sum = r => { const em = [...new Set(r.rx.map(x => x.emoji))].slice(0, 3).join(''); return `<span>${r.rx.length ? `${em} ${r.rx.length}` : ''}</span>${r.nc ? `<button class="fb-nc" data-a="cm">${r.nc} bình luận</button>` : '<span></span>'}`; };
   const liked = r => r.rx.some(x => x.user_id === user.id);
-  const card = r => `<article class="fb-card" data-id="${r.id}"><header>${Social.av(r.author)}<div><b>${esc(r.author || 'Bạn')}</b><small>${Social.ago(r.created_at)} · 👥</small></div>${r.user_id === user.id ? '<button class="fb-x" data-a="del" aria-label="Xóa bài">🗑️</button>' : ''}</header>
+  const card = r => `<article class="fb-card" data-id="${r.id}"><header>${Social.av(r.author)}<div><b>${esc(r.author || 'Bạn')}</b><small>${Social.ago(r.created_at)} · 👥</small></div>${r.user_id === user.id ? '<button class="fb-x" data-a="edit" aria-label="Sửa bài">✏️</button><button class="fb-x" data-a="del" aria-label="Xóa bài">🗑️</button>' : ''}</header>
     ${r.body.trim() ? `<p class="fb-body">${esc(r.body)}</p>` : ''}${r.img ? `<img class="fb-img" loading="lazy" decoding="async" alt="${esc(r.m.caption || 'Ảnh')}" src="${r.img}">${r.m.caption ? `<p class="fb-title">${esc(r.m.caption)}</p>` : ''}` : ''}
     <div class="fb-sum">${sum(r)}</div><div class="fb-act"><button data-a="like" class="${liked(r) ? 'on' : ''}">${liked(r) ? '❤️' : '🤍'} Thích</button><button data-a="cm">💬 Bình luận</button></div><div class="fb-cm hidden"></div></article>`;
   function renderNews() {
@@ -222,12 +223,20 @@
     const me = myName();
     $('#lk').innerHTML = `<div class="fb"><section class="fb-card fb-comp"><div class="fb-row">${Social.av(me)}<textarea id="pbody" rows="2" maxlength="2000" placeholder="${esc(me)} ơi, bạn đang nghĩ gì?"></textarea></div>
       <div id="pprev" class="fb-prev hidden"><img alt="Ảnh đính kèm"><div><input id="ptitle" maxlength="60" placeholder="Tiêu đề ảnh (hiện ở mục Của tôi)"><small>Ảnh có tiêu đề sẽ được lưu vào mục “Của tôi”.</small></div><button id="prm" aria-label="Bỏ ảnh">✕</button></div>
-      <div class="fb-bar"><label class="fb-btn">🖼️ Ảnh<input type="file" id="pfile" accept="image/*" hidden></label><button id="ppost" class="fb-post" disabled>Đăng</button></div></section>
+      <div class="fb-emo hidden" id="pemos">${EMOJIS.split(' ').map(e => `<button type="button">${e}</button>`).join('')}</div>
+      <div class="fb-bar"><div class="fb-tools"><label class="fb-btn">🖼️ Ảnh<input type="file" id="pfile" accept="image/*" hidden></label><button type="button" class="fb-btn" id="pemo">😊 Icon</button></div><button id="ppost" class="fb-post" disabled>Đăng</button></div></section>
       <div id="feed">${feed.length ? feed.map(card).join('') : '<div class="fb-card lk-hero"><h3>Chưa có bài viết 📰</h3><p class="muted">Hãy đăng bài đầu tiên, hoặc kết bạn ở tab Bạn bè để thấy bài của họ.</p></div>'}</div>
       ${feed.more ? '<button class="back" id="fmore" style="margin:14px auto;display:block">Xem thêm</button>' : ''}</div>`;
     photo = null;
     const body = $('#pbody'), post = $('#ppost'), sync = () => { post.disabled = !(body.value.trim() || photo); };
     body.oninput = sync;
+    $('#pemo').onclick = () => $('#pemos').classList.toggle('hidden');
+    $('#pemos').onclick = e => {                                   // chèn icon tại vị trí con trỏ
+      const b = e.target.closest('button'); if (!b) return;
+      const s = body.selectionStart == null ? body.value.length : body.selectionStart, en = body.selectionEnd == null ? s : body.selectionEnd;
+      body.value = body.value.slice(0, s) + b.textContent + body.value.slice(en);
+      body.selectionStart = body.selectionEnd = s + b.textContent.length; body.focus(); sync();
+    };
     $('#pfile').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
       try {
@@ -262,6 +271,20 @@
           const host = cardEl.querySelector('.fb-cm');
           if (r.pan) { r.pan.destroy(); r.pan = null; host.classList.add('hidden'); host.innerHTML = ''; }
           else { host.classList.remove('hidden'); r.pan = Social.panel(host, { id: t.id, created_at: r.created_at, caption: '', user_id: r.user_id }, r.author, myName(), null, { key: t.key, inline: true }); }
+        } else if (b.dataset.a === 'edit') {
+          if (cardEl.querySelector('.fb-edit')) return;
+          cardEl.querySelectorAll('.fb-body,.fb-title').forEach(n => { n.style.display = 'none'; });
+          cardEl.querySelector('header').insertAdjacentHTML('afterend', `<div class="fb-edit"><textarea rows="3" maxlength="2000" aria-label="Nội dung bài">${esc(r.body)}</textarea>${r.m ? `<input maxlength="60" value="${esc(r.m.caption || '')}" placeholder="Tiêu đề ảnh" aria-label="Tiêu đề ảnh">` : ''}<div><button data-a="ecancel">Hủy</button><button data-a="esave" class="fb-post">Lưu</button></div></div>`);
+          cardEl.querySelector('.fb-edit textarea').focus();
+        } else if (b.dataset.a === 'ecancel') {
+          cardEl.querySelector('.fb-edit').remove(); cardEl.querySelectorAll('.fb-body,.fb-title').forEach(n => { n.style.display = ''; });
+        } else if (b.dataset.a === 'esave') {
+          const box = cardEl.querySelector('.fb-edit'), text = box.querySelector('textarea').value.trim(), title = box.querySelector('input') ? box.querySelector('input').value.trim() : null;
+          if (!text && !r.m) return alert('Bài viết không được để trống.');
+          await q(sb.from('locket_posts').update({ body: text }).eq('id', r.id)); r.body = text;
+          if (r.m && title !== r.m.caption) { await q(sb.from(TABLE).update({ caption: title }).eq('id', r.m.id)); r.m.caption = title; items = []; }
+          if (r.pan) { r.pan.destroy(); r.pan = null; }
+          cardEl.outerHTML = card(r);
         } else if (b.dataset.a === 'del' && confirm('Xóa bài viết này?' + (r.m ? ' Ảnh vẫn còn trong mục Của tôi.' : ''))) {
           if (r.pan) r.pan.destroy();
           await q(sb.from('locket_posts').delete().eq('id', r.id)); feed = feed.filter(x => x !== r); cardEl.remove();
@@ -327,7 +350,7 @@
     mount(view, client, u, parts) {
       el = view; sb = client; user = u; stop(); closePanel(); viewing = -1; setTheme(themeNow());
       social = Social.init(sb, user, myName()); social.catch(() => { /* báo lỗi ở nơi dùng */ });
-      parts[0] === 'history' ? history() : parts[0] === 'friends' ? friendsTab() : parts[0] === 'news' ? newsTab() : camera();
+      parts[0] === 'camera' ? camera() : parts[0] === 'history' ? history() : parts[0] === 'friends' ? friendsTab() : newsTab();
     }
   };
 })();
