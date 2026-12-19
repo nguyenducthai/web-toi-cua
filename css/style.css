@@ -304,19 +304,10 @@ details{border-bottom:1px solid var(--line);padding:8px 0}
 .cmb{display:none}
 @media(max-width:900px){
   .lk-stage{flex-direction:column}.cmb{display:grid}
-  .lk-cm{position:fixed;z-index:40;left:8px;right:8px;bottom:84px;width:auto;height:62dvh;margin:0;transform:translateY(130%);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
+  .lk-cm{position:fixed;z-index:40;left:8px;right:8px;bottom:calc(var(--navh,76px) + 8px);width:auto;height:62dvh;margin:0;transform:translateY(130%);transition:transform .3s cubic-bezier(.2,.9,.3,1)}
   .lk-cm.open{transform:none}.cm-close{display:grid;place-items:center}
   .fr-add input{width:100%}.fr-add{width:100%}
 }
 
-/* ---- Điện thoại: cân đối như app thường ---- */
-.lk.cam #lk,.lk.rev #lk,.lk.view #lk{justify-content:flex-start}
-.lk.cam #lk::before,.lk.cam #lk::after,.lk.rev #lk::before,.lk.rev #lk::after,.lk.view #lk::before,.lk.view #lk::after{content:"";flex:1 0 0}
-@media(max-width:800px){
-  .lk{--nav:var(--navh,76px);height:calc(100dvh - var(--navh,76px) - env(safe-area-inset-top));padding:8px 22px 6px}
-  .lk-head{gap:8px;margin-bottom:8px}
-  .lk-top a{padding:7px 13px;font-size:.88rem}.lk-top{padding:4px}
-  .lk-theme button{width:30px;height:30px;font-size:1rem}.lk-theme{padding:4px}
-  .lk-frame{box-shadow:0 0 0 5px #fff,0 5px 10px #0000000a,0 19px 19px #00000008,0 40px 50px rgb(var(--accent)/.25)}
-  .lk-bar{margin-top:12px}.lk-shot,.lk-send{width:70px;height:70px}.lk-side{width:48px;height:48px}
-}
+/* ---- Điện thoại: chỉ tính lại chiều cao theo thanh menu và vùng an toàn, giữ nguyên khung ảnh ---- */
+@media(max-width:800px){.lk{--nav:var(--navh,76px);height:calc(100dvh - var(--navh,76px) - env(safe-area-inset-top))}}
