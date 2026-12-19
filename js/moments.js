@@ -3,7 +3,7 @@
   const THEMES = [['🌸', '241 95 121', '55 135 255'], ['💙', '55 135 255', '255 176 0'], ['🍃', '34 197 94', '241 95 121'], ['🔮', '88 81 219', '255 176 0'], ['🍊', '255 176 0', '88 81 219']];
   const TABLE = 'locket_moments', BUCKET = 'locket', ICONS = ['❤️', '😂', '🥰', '✨', '🔥', '😴'];
   let el, sb, user, stream, face = 'environment', delay = 0, cd = null, shot = null, seq = 0, viewing = -1, style = 0, only = false;
-  let items = [], fitems = [], list = [], panel = null, social = null;
+  let items = [], fitems = [], list = [], panel = null, social = null, feed = [], photo = null;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const $ = s => el.querySelector(s);
   const q = async p => { const { data, error } = await p; if (error) throw error; return data; };
@@ -14,7 +14,7 @@
   const label = s => { const d = new Date(s), n = new Date(); if (day(s) === day(n)) return 'Hôm nay'; n.setDate(n.getDate() - 1); return day(s) === day(n) ? 'Hôm qua' : d.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }); };
   const when = s => new Date(s).toLocaleString('vi-VN', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const stop = () => { clearInterval(cd); cd = null; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
-  const closePanel = () => { if (panel) panel.destroy(); panel = null; };
+  const closePanel = () => { if (panel) panel.destroy(); panel = null; feed.forEach(r => { if (r.pan) { r.pan.destroy(); r.pan = null; } }); };
   const crop = (src, w, h, size, mirror) => {
     const s = Math.min(w, h), c = document.createElement('canvas'); c.width = c.height = Math.min(size, s);
     const g = c.getContext('2d'); if (mirror) { g.translate(c.width, 0); g.scale(-1, 1); }
@@ -41,7 +41,7 @@
     closePanel();
     const cur = themeNow(), T = (k, h, t) => `<a class="${tab === k ? 'on' : ''}" href="${h}">${t}</a>`;
     el.innerHTML = `<div class="lk"><div class="lk-float" aria-hidden="true">${['✨:6%:12%:0', '💙:90%:20%:1.5', '😘:4%:70%:3', '🌸:93%:72%:2', '⭐:48%:3%:4', '💛:14%:42%:5'].map(s => { const [e, x, y, d] = s.split(':'); return `<i style="left:${x};top:${y};animation-delay:-${d}s">${e}</i>`; }).join('')}</div>
-      <div class="lk-head"><div class="lk-top">${T('cam', '#moments', '📷 Chụp')}${T('his', '#moments/history', '💞 Của tôi')}${T('fr', '#moments/friends', '👥 Bạn bè')}</div>
+      <div class="lk-head"><div class="lk-top">${T('cam', '#moments', '📷 Chụp')}${T('news', '#moments/news', '📰 Tin')}${T('his', '#moments/history', '💞 Của tôi')}${T('fr', '#moments/friends', '👥 Bạn bè')}</div>
       <div class="lk-theme" aria-label="Chọn tông màu">${THEMES.map((t, i) => `<button data-t="${i}" class="${i === cur ? 'on' : ''}" aria-label="Tông màu ${i + 1}">${t[0]}</button>`).join('')}</div></div><div id="lk"></div></div>`;
     $('.lk-theme').onclick = e => { const b = e.target.closest('button'); if (!b) return; setTheme(+b.dataset.t); el.querySelectorAll('.lk-theme button').forEach(x => x.classList.toggle('on', x === b)); };
   }
@@ -105,18 +105,23 @@
     $('#ok').onclick = save;
   }
 
+  async function storeMoment(full, thumb, caption, sty, onlyMe, onPct) {
+    const id = crypto.randomUUID(), base = `${user.id}/${id}`;
+    await Progress.upload(sb, BUCKET, base + '.jpg', full, 'image/jpeg', onPct);
+    await q(sb.storage.from(BUCKET).upload(base + '_t.jpg', thumb, { contentType: 'image/jpeg' }));
+    const row = { id, path: base + '.jpg', thumb: base + '_t.jpg', caption, style: sty };
+    if (onlyMe) row.only_me = true;
+    const { error } = await sb.from(TABLE).insert(row);
+    if (error) { await sb.storage.from(BUCKET).remove([base + '.jpg', base + '_t.jpg']); throw error; }
+    items = []; return id;
+  }
   async function save() {
-    const s = shot, caption = $('.lk-cap').value.trim(), id = crypto.randomUUID(), base = `${user.id}/${id}`;
+    const s = shot, caption = $('.lk-cap').value.trim();
     const btn = $('#ok'); btn.disabled = true;
     const bar = { set: p => { btn.textContent = Math.round(p) + '%'; btn.style.fontSize = '1.1rem'; }, done: async () => { btn.textContent = '✓'; }, close: () => { btn.textContent = '➤'; btn.style.fontSize = ''; } };
     try {
-      await Progress.upload(sb, BUCKET, base + '.jpg', s.full, 'image/jpeg', p => bar.set(p));
-      await q(sb.storage.from(BUCKET).upload(base + '_t.jpg', s.thumb, { contentType: 'image/jpeg' }));
-      const row = { id, path: base + '.jpg', thumb: base + '_t.jpg', caption, style };
-      if (only) row.only_me = true;
-      const { error } = await sb.from(TABLE).insert(row);
-      if (error) { await sb.storage.from(BUCKET).remove([base + '.jpg', base + '_t.jpg']); throw error; }
-      URL.revokeObjectURL(s.url); shot = null; items = [];
+      await storeMoment(s.full, s.thumb, caption, style, only, p => bar.set(p));
+      URL.revokeObjectURL(s.url); shot = null;
       burst(btn); await bar.done(); setTimeout(() => { location.hash = 'moments/history'; }, 500);
     } catch (e) { bar.close(); btn.disabled = false; fail(e); }
   }
@@ -184,6 +189,87 @@
     };
   }
 
+  /* ---------- Tab Tin: bảng tin kiểu Facebook ---------- */
+  const tgt = r => r.m ? { key: 'moment_id', id: r.m.id } : { key: 'post_id', id: r.id };
+  async function loadFeed(more) {
+    let qy = sb.from('locket_posts').select('*, m:locket_moments(id,path,thumb,caption,style)').order('created_at', { ascending: false }).limit(20);
+    if (more && feed.length) qy = qy.lt('created_at', feed[feed.length - 1].created_at);
+    const rows = await q(qy), withImg = rows.filter(r => r.m);
+    if (withImg.length) {
+      const urls = await q(sb.storage.from(BUCKET).createSignedUrls(withImg.map(r => r.m.path), 3600));
+      withImg.forEach((r, i) => { r.img = urls[i].signedUrl; });
+    }
+    const mids = withImg.map(r => r.m.id), pids = rows.filter(r => !r.m).map(r => r.id);
+    const get = (tb, col, ids, cols) => ids.length ? q(sb.from(tb).select(cols).in(col, ids)) : Promise.resolve([]);
+    const [c1, c2, x1, x2] = await Promise.all([get('locket_comments', 'moment_id', mids, 'id,moment_id'), get('locket_comments', 'post_id', pids, 'id,post_id'),
+      get('locket_reacts', 'moment_id', mids, 'moment_id,comment_id,emoji,user_id'), get('locket_reacts', 'post_id', pids, 'post_id,comment_id,emoji,user_id')]);
+    rows.forEach(r => { const t = tgt(r); r.nc = c1.concat(c2).filter(c => c[t.key] === t.id).length; r.rx = x1.concat(x2).filter(x => x[t.key] === t.id && !x.comment_id); });
+    feed = more ? feed.concat(rows) : rows; feed.more = rows.length === 20;
+  }
+  async function newsTab() {
+    const my = ++seq; shell('news');
+    $('#lk').innerHTML = '<p class="muted">Đang tải…</p>';
+    try { await social; await loadFeed(false); } catch (e) { if (my === seq) $('#lk').innerHTML = sqlHint(e); return; }
+    if (my === seq) renderNews();
+  }
+  const sum = r => { const em = [...new Set(r.rx.map(x => x.emoji))].slice(0, 3).join(''); return `<span>${r.rx.length ? `${em} ${r.rx.length}` : ''}</span><span>${r.nc ? `${r.nc} bình luận` : ''}</span>`; };
+  const liked = r => r.rx.some(x => x.user_id === user.id);
+  const card = r => `<article class="fb-card" data-id="${r.id}"><header>${Social.av(r.author)}<div><b>${esc(r.author || 'Bạn')}</b><small>${Social.ago(r.created_at)} · 👥</small></div>${r.user_id === user.id ? '<button class="fb-x" data-a="del" aria-label="Xóa bài">🗑️</button>' : ''}</header>
+    ${r.body.trim() ? `<p class="fb-body">${esc(r.body)}</p>` : ''}${r.img ? `<img class="fb-img" loading="lazy" decoding="async" alt="${esc(r.m.caption || 'Ảnh')}" src="${r.img}">${r.m.caption ? `<p class="fb-title">${esc(r.m.caption)}</p>` : ''}` : ''}
+    <div class="fb-sum">${sum(r)}</div><div class="fb-act"><button data-a="like" class="${liked(r) ? 'on' : ''}">${liked(r) ? '❤️' : '🤍'} Thích</button><button data-a="cm">💬 Bình luận</button></div><div class="fb-cm hidden"></div></article>`;
+  function renderNews() {
+    mode(); closePanel(); viewing = -1;
+    const me = myName();
+    $('#lk').innerHTML = `<div class="fb"><section class="fb-card fb-comp"><div class="fb-row">${Social.av(me)}<textarea id="pbody" rows="2" maxlength="2000" placeholder="${esc(me)} ơi, bạn đang nghĩ gì?"></textarea></div>
+      <div id="pprev" class="fb-prev hidden"><img alt="Ảnh đính kèm"><div><input id="ptitle" maxlength="60" placeholder="Tiêu đề ảnh (hiện ở mục Của tôi)"><small>Ảnh có tiêu đề sẽ được lưu vào mục “Của tôi”.</small></div><button id="prm" aria-label="Bỏ ảnh">✕</button></div>
+      <div class="fb-bar"><label class="fb-btn">🖼️ Ảnh<input type="file" id="pfile" accept="image/*" hidden></label><button id="ppost" class="fb-post" disabled>Đăng</button></div></section>
+      <div id="feed">${feed.length ? feed.map(card).join('') : '<div class="fb-card lk-hero"><h3>Chưa có bài viết 📰</h3><p class="muted">Hãy đăng bài đầu tiên, hoặc kết bạn ở tab Bạn bè để thấy bài của họ.</p></div>'}</div>
+      ${feed.more ? '<button class="back" id="fmore" style="margin:14px auto;display:block">Xem thêm</button>' : ''}</div>`;
+    photo = null;
+    const body = $('#pbody'), post = $('#ppost'), sync = () => { post.disabled = !(body.value.trim() || photo); };
+    body.oninput = sync;
+    $('#pfile').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      try {
+        const b = await createImageBitmap(f, { imageOrientation: 'from-image' }), c = crop(b, b.width, b.height, 1440, false);
+        photo = { full: await toBlob(c, .92), thumb: await toBlob(crop(c, c.width, c.height, 640, false), .85) }; photo.url = URL.createObjectURL(photo.full);
+        $('#pprev img').src = photo.url; $('#pprev').classList.remove('hidden'); sync();
+      } catch (err) { fail(new Error('không đọc được ảnh này')); }
+    };
+    $('#prm').onclick = () => { if (photo) URL.revokeObjectURL(photo.url); photo = null; $('#pprev').classList.add('hidden'); $('#pfile').value = ''; sync(); };
+    post.onclick = async () => {
+      const text = body.value.trim(); post.disabled = true;
+      try {
+        let moment_id = null;
+        if (photo) { post.textContent = '0%'; moment_id = await storeMoment(photo.full, photo.thumb, $('#ptitle').value.trim(), 0, false, p => { post.textContent = Math.round(p) + '%'; }); }
+        await q(sb.from('locket_posts').insert({ body: text, moment_id, author: myName() }));
+        await loadFeed(false); renderNews();
+      } catch (e) { post.textContent = 'Đăng'; post.disabled = false; fail(e); }
+    };
+    const more = $('#fmore'); if (more) more.onclick = async () => { try { await loadFeed(true); renderNews(); } catch (e) { fail(e); } };
+    $('#feed').onclick = async e => {
+      const b = e.target.closest('button[data-a]'), cardEl = e.target.closest('.fb-card'); if (!b || !cardEl) return;
+      const r = feed.find(x => x.id === cardEl.dataset.id); if (!r) return;
+      const upd = () => { cardEl.querySelector('.fb-sum').innerHTML = sum(r); const l = cardEl.querySelector('[data-a=like]'); l.className = liked(r) ? 'on' : ''; l.textContent = `${liked(r) ? '❤️' : '🤍'} Thích`; };
+      const t = tgt(r);
+      try {
+        if (b.dataset.a === 'like') {
+          const mine = r.rx.find(x => x.user_id === user.id);
+          if (mine) { r.rx = r.rx.filter(x => x !== mine); upd(); await q(sb.from('locket_reacts').delete().eq(t.key, t.id).is('comment_id', null).eq('user_id', user.id)); }
+          else { r.rx.push({ emoji: '❤️', user_id: user.id }); upd(); await q(sb.from('locket_reacts').insert({ [t.key]: t.id, emoji: '❤️', author: myName() })); }
+          if (r.pan) r.pan.reload();
+        } else if (b.dataset.a === 'cm') {
+          const host = cardEl.querySelector('.fb-cm');
+          if (r.pan) { r.pan.destroy(); r.pan = null; host.classList.add('hidden'); host.innerHTML = ''; }
+          else { host.classList.remove('hidden'); r.pan = Social.panel(host, { id: t.id, created_at: r.created_at, caption: '', user_id: r.user_id }, r.author, myName(), null, { key: t.key, inline: true }); }
+        } else if (b.dataset.a === 'del' && confirm('Xóa bài viết này?' + (r.m ? ' Ảnh vẫn còn trong mục Của tôi.' : ''))) {
+          if (r.pan) r.pan.destroy();
+          await q(sb.from('locket_posts').delete().eq('id', r.id)); feed = feed.filter(x => x !== r); cardEl.remove();
+        }
+      } catch (err) { fail(err); }
+    };
+  }
+
   async function fullUrl(m) {
     if (!m.furl) m.furl = (await q(sb.storage.from(BUCKET).createSignedUrl(m.path, 3600))).signedUrl;
     return m.furl;
@@ -241,7 +327,7 @@
     mount(view, client, u, parts) {
       el = view; sb = client; user = u; stop(); closePanel(); viewing = -1; setTheme(themeNow());
       social = Social.init(sb, user, myName()); social.catch(() => { /* báo lỗi ở nơi dùng */ });
-      parts[0] === 'history' ? history() : parts[0] === 'friends' ? friendsTab() : camera();
+      parts[0] === 'history' ? history() : parts[0] === 'friends' ? friendsTab() : parts[0] === 'news' ? newsTab() : camera();
     }
   };
 })();

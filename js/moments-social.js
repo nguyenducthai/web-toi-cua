@@ -18,10 +18,11 @@
     async unfriend(id) { await q(sb.rpc('locket_unfriend', { p_id: id })); await refresh(); },
 
     // Khung bình luận của một ảnh; trả về { destroy }
-    panel(host, m, owner, myName, onClose) {
+    panel(host, m, owner, myName, onClose, opts = {}) {
+      const key = opts.key || 'moment_id';
       let comments = [], reacts = [], replyTo = null, pick = null, dead = false, sig = '';
-      host.innerHTML = `<header class="cm-h">${av(owner)}<div><b>${esc(owner)}</b><small>${ago(m.created_at)}</small></div><button class="cm-close" aria-label="Đóng">✕</button></header>
-        ${m.caption ? `<p class="cm-cap">${esc(m.caption)}</p>` : ''}<div class="cm-mr"></div><div class="cm-list"></div><div class="cm-reply hidden"></div>
+      host.innerHTML = `${opts.inline ? '' : `<header class="cm-h">${av(owner)}<div><b>${esc(owner)}</b><small>${ago(m.created_at)}</small></div><button class="cm-close" aria-label="Đóng">✕</button></header>
+        ${m.caption ? `<p class="cm-cap">${esc(m.caption)}</p>` : ''}`}<div class="cm-mr"></div><div class="cm-list"></div><div class="cm-reply hidden"></div>
         <form class="cm-form"><input maxlength="500" placeholder="Viết bình luận…" aria-label="Bình luận"><button aria-label="Gửi">➤</button></form>`;
       const $ = s => host.querySelector(s);
       const of = cid => reacts.filter(r => (r.comment_id || null) === (cid || null));
@@ -46,7 +47,7 @@
       const load = async () => {
         if (dead) return;
         try {
-          const [c, r] = await Promise.all([q(sb.from('locket_comments').select('*').eq('moment_id', m.id).order('created_at')), q(sb.from('locket_reacts').select('*').eq('moment_id', m.id))]);
+          const [c, r] = await Promise.all([q(sb.from('locket_comments').select('*').eq(key, m.id).order('created_at')), q(sb.from('locket_reacts').select('*').eq(key, m.id))]);
           if (dead) return;
           const s = JSON.stringify([c.map(x => x.id), r.map(x => x.id)]);
           if (s !== sig) { sig = s; comments = c; reacts = r; render(); }
@@ -57,7 +58,7 @@
         const mine = of(cid).find(r => r.user_id === user.id);
         try {
           if (mine) { reacts = reacts.filter(r => r !== mine); render(); await q(sb.from('locket_reacts').delete().eq('id', mine.id)); if (mine.emoji === e) return; }
-          const row = await q(sb.from('locket_reacts').insert({ moment_id: m.id, comment_id: cid, emoji: e, author: myName }).select().single());
+          const row = await q(sb.from('locket_reacts').insert({ [key]: m.id, comment_id: cid, emoji: e, author: myName }).select().single());
           reacts.push(row); pick = null; render();
         } catch (err) { sig = ''; load(); }
       };
@@ -78,14 +79,14 @@
         const i = $('.cm-form input'), body = i.value.trim(); if (!body) return;
         i.value = '';
         try {
-          const row = await q(sb.from('locket_comments').insert({ moment_id: m.id, body, parent_id: replyTo ? replyTo.id : null, author: myName }).select().single());
+          const row = await q(sb.from('locket_comments').insert({ [key]: m.id, body, parent_id: replyTo ? replyTo.id : null, author: myName }).select().single());
           comments.push(row); replyTo = null; showReply(); render();
           const L = $('.cm-list'); L.scrollTop = L.scrollHeight;
         } catch (err) { i.value = body; alert('Không gửi được: ' + err.message); }
       };
       const timer = setInterval(() => { if (!document.hidden) load(); }, 8000);
       load();
-      return { destroy() { dead = true; clearInterval(timer); } };
+      return { destroy() { dead = true; clearInterval(timer); }, reload() { sig = ''; load(); } };
     }
   };
 })();

@@ -311,3 +311,36 @@ details{border-bottom:1px solid var(--line);padding:8px 0}
 
 /* ---- Điện thoại: chỉ tính lại chiều cao theo thanh menu và vùng an toàn, giữ nguyên khung ảnh ---- */
 @media(max-width:800px){.lk{--nav:var(--navh,76px);height:calc(100dvh - var(--navh,76px) - env(safe-area-inset-top))}}
+
+/* ---- Tab Tin: bảng tin kiểu Facebook ---- */
+.fb{--accent:24 119 242;width:min(100%,680px);margin:0 auto;padding:12px;border-radius:22px;background:#f0f2f5;color:#050505;font-family:"Segoe UI",Helvetica,Arial,sans-serif;box-shadow:0 20px 50px #0002}
+.fb-card{background:#fff;border-radius:10px;box-shadow:0 1px 2px #0002;margin-bottom:12px;overflow:hidden}
+.fb-card>header{display:flex;align-items:center;gap:10px;padding:12px 14px 4px}
+.fb-card>header div{flex:1;display:flex;flex-direction:column;line-height:1.25}
+.fb-card>header small{color:#65676b;font-size:.8rem}
+.fb-x{border:0;background:none;font-size:1rem;opacity:.5}.fb-x:hover{opacity:1}
+.fb-body{margin:4px 14px 10px;font-size:1.02rem;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.fb-img{display:block;width:100%;max-height:640px;object-fit:cover;background:#e4e6eb;aspect-ratio:1}
+.fb-title{margin:0;padding:10px 14px;background:#f0f2f5;font-weight:600}
+.fb-sum{display:flex;justify-content:space-between;padding:8px 14px;color:#65676b;font-size:.9rem;min-height:36px}
+.fb-act{display:flex;margin:0 10px;border-top:1px solid #ced0d4;padding:4px 0}
+.fb-act button{flex:1;border:0;background:none;padding:9px;border-radius:6px;color:#65676b;font-weight:600;font-size:.95rem}
+.fb-act button:hover{background:#f2f2f2}.fb-act button.on{color:#e0245e}
+.fb-cm{padding:6px 12px 12px;border-top:1px solid #ced0d4;margin-top:4px}
+.fb-cm .cm-mr{border:0;padding:4px 0 8px}.fb-cm .cm-list{max-height:340px;padding:4px 0}
+.fb-cm .cm-b p{background:#f0f2f5}.fb-cm .cm-form{padding:8px 0 0;border:0}
+.fb-cm .cm-form input{background:#f0f2f5;border-color:transparent}
+.fb-comp{padding:12px 14px}
+.fb-row{display:flex;gap:10px;align-items:flex-start}
+.fb-row textarea{flex:1;resize:none;border:0;border-radius:20px;background:#f0f2f5;padding:10px 16px;font:inherit;color:#050505;min-height:44px}
+.fb-row textarea:focus{outline:2px solid #1877f2;box-shadow:none}
+.fb-prev{display:flex;gap:10px;align-items:center;margin-top:10px;padding:8px;border:1px solid #ced0d4;border-radius:10px}
+.fb-prev img{width:84px;height:84px;object-fit:cover;border-radius:8px}
+.fb-prev div{flex:1;display:flex;flex-direction:column;gap:4px}.fb-prev small{color:#65676b}
+.fb-prev input{border:1px solid #ced0d4;border-radius:8px;background:#fff;color:#050505}
+.fb-prev button{border:0;background:#e4e6eb;border-radius:50%;width:30px;height:30px}
+.fb-bar{display:flex;justify-content:space-between;align-items:center;margin-top:10px;border-top:1px solid #ced0d4;padding-top:10px}
+.fb-btn{padding:8px 14px;border-radius:8px;font-weight:600;color:#45bd62;cursor:pointer}.fb-btn:hover{background:#f2f2f2}
+.fb-post{border:0;border-radius:8px;padding:9px 28px;background:#1877f2;color:#fff;font-weight:700}.fb-post:disabled{background:#e4e6eb;color:#bcc0c4}
+.fb .muted{color:#65676b}.fb .lk-hero h3{font-size:1.6rem}
+@media(max-width:800px){.lk-top a{padding:9px 12px}.fb{padding:8px;border-radius:16px}}
