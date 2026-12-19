@@ -361,3 +361,22 @@ details{border-bottom:1px solid var(--line);padding:8px 0}
 @media(hover:hover){.fb-lw:hover .fb-pick{opacity:1;pointer-events:auto;transform:none}}
 .fb-pick button{flex:none;width:auto;border:0;background:none;font-size:1.7rem;padding:2px 5px;border-radius:50%;transition:transform .12s}
 .fb-pick button:hover{transform:translateY(-6px) scale(1.35);background:none}
+
+/* ---- For Kids ---- */
+.app[data-tab=kids]{background:radial-gradient(1.5px 1.5px at 15% 25%,#fff9,transparent),radial-gradient(2px 2px at 80% 15%,#fff9,transparent),radial-gradient(1.5px 1.5px at 60% 70%,#fff8,transparent),radial-gradient(60% 45% at 85% 0%,#ffd93d38,transparent),radial-gradient(55% 45% at 5% 100%,#6cc4ff3d,transparent),linear-gradient(180deg,#14163a,#1d2260 60%,#2a1f63)}
+.kids-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px;margin-top:18px}
+.kid-card{position:relative;display:flex;flex-direction:column;gap:6px;padding:22px;border-radius:26px;background:var(--bg,#2a2f55);color:#fff;text-decoration:none;box-shadow:0 14px 40px #0006;overflow:hidden;transition:transform .25s cubic-bezier(.2,1.4,.4,1),box-shadow .25s}
+.kid-card:hover{transform:translateY(-6px) rotate(-1deg) scale(1.02);box-shadow:0 22px 50px #0008}
+.kid-card b{font-size:1.4rem}.kid-card small{opacity:.8}.kid-card p{margin:6px 0;opacity:.92;line-height:1.45}.kid-card em{font-style:normal;opacity:.75;font-size:.85rem}
+.kid-emoji{font-size:3.6rem;filter:drop-shadow(0 6px 10px #0006);animation:bob 4s ease-in-out infinite alternate}
+.kid-age{position:absolute;right:16px;top:16px;padding:4px 12px;border-radius:99px;background:#ffffff2e;font-weight:700}
+.kid-go{margin-top:10px;align-self:flex-start;padding:9px 18px;border-radius:99px;background:#ffd93d;color:#2b2210;font-weight:700}
+.soon-card{background:transparent;border:2px dashed #ffffff44;box-shadow:none;justify-content:center;align-items:center;text-align:center;min-height:200px}
+.soon-card:hover{transform:none;box-shadow:none}
+.kids-play{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:10px 12px 6px;gap:8px}
+.kids-bar{flex:none;display:flex;align-items:center;gap:10px}.kids-bar b{flex:1;text-align:center}.kids-bar .back{margin:0;text-decoration:none}
+.kids-frame{position:relative;flex:1;min-height:0;border-radius:22px;overflow:hidden;background:#0b0d2b;box-shadow:0 10px 36px #0008}
+.kids-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.kids-wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;margin:0}
+.kids-credit{flex:none;margin:0;text-align:center;font-size:.8rem;color:#ffffffa0}.kids-credit a{color:#ffd93d}
+@media(max-width:800px){.kids-play{height:calc(100dvh - var(--navh,76px) - env(safe-area-inset-top))}}

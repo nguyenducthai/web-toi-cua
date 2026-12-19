@@ -5,6 +5,7 @@ const TABS = [
   { id: 'read',  icon: 'read', name: 'Đọc sách', desc: 'Thư viện PDF và giờ đọc mỗi ngày' },
   { id: 'moments', icon: 'moments', name: 'Lưu Trữ', desc: 'Khoảnh khắc kiểu Locket' },
   { id: 'mystic', icon: 'mystic', name: 'Li Kỳ', desc: 'Tử vi và Tarot' },
+  { id: 'kids', icon: 'kids', name: 'For Kids', desc: 'Trò chơi cho bé' },
   { id: 'fun',   icon: 'fun', name: 'Giải trí', desc: 'Các trò chơi nhỏ' },
   { id: 'work',  icon: 'work', name: 'Công việc', desc: 'Việc cần làm, dự án', soon: true }
 ];
@@ -119,6 +120,7 @@ function route() {
   }
   Reading.unmount();
   if (t.id === 'moments') { v.className = 'view gamemode'; return Moments.mount(v, sb, user, parts); }
+  if (t.id === 'kids') return Kids.mount(v, parts);
   if (t.id === 'mystic') return Mystic.mount(v, parts);
   if (t.id === 'overview') {
     v.innerHTML = `<h2>Xin chào, ${esc(displayName(user))} 👋</h2><p class="muted">Chọn một khu vực để bắt đầu.</p>
