@@ -78,7 +78,13 @@ let pendingRoom = null;
 const displayName = u => (u.user_metadata && u.user_metadata.full_name) || u.email.split('@')[0];
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
+function setNavH() {                          // chiều cao thanh menu dưới trên điện thoại
+  const s = document.querySelector('.side');
+  document.documentElement.style.setProperty('--navh', s && getComputedStyle(s).position === 'fixed' ? s.offsetHeight + 'px' : '0px');
+}
+addEventListener('resize', setNavH);
 function renderNav(cur) {
+  requestAnimationFrame(setNavH); setTimeout(setNavH, 400);
   $('#app').dataset.tab = cur;                 // mỗi tab một nền riêng (css/style.css)
   const inFun = cur === 'fun' || GAMES.some(g => g.id === cur);
   $('#nav').innerHTML = TABS.map(t => {

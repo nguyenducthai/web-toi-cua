@@ -184,33 +184,54 @@
     };
   }
 
+  async function fullUrl(m) {
+    if (!m.furl) m.furl = (await q(sb.storage.from(BUCKET).createSignedUrl(m.path, 3600))).signedUrl;
+    return m.furl;
+  }
+  function preload(j) {                                     // tải sẵn ảnh bên cạnh để vuốt không bị chớp
+    const m = list[j]; if (!m || m.warm) return; m.warm = true;
+    fullUrl(m).then(u => { const im = new Image(); im.src = u; return im.decode(); }).catch(() => { m.warm = false; });
+  }
+  const back = () => (el.querySelector('.lk-top a.on[href="#moments/friends"]') ? renderFriends() : grid());
   async function open(i) {
-    i = Math.max(0, Math.min(list.length - 1, i)); viewing = i;
+    i = Math.max(0, Math.min(list.length - 1, i));
+    const first = viewing < 0 || !$('.lk-stage'); viewing = i;
     const m = list[i], mine = m.user_id === user.id, owner = ownerOf(m);
-    closePanel(); $('#lk').onclick = null; mode('view');
-    $('#lk').innerHTML = `<div class="lk-stage"><div class="lk-bg" style="background-image:url('${m.turl}')"></div>
-      <div class="lk-main"><div class="lk-frame"><img alt="" src="${m.turl}"><span class="lk-who">${Social.av(owner)}${esc(owner)}</span>${m.caption ? `<p class="lk-pill s${m.style || 0}">${esc(m.caption)}</p>` : ''}</div>
-      <p class="lk-date">${when(m.created_at)}${m.only_me ? ' · 🔒' : ''}</p>
-      <div class="lk-bar"><button class="lk-side" id="bk" aria-label="Về lưới">✕</button><button class="lk-side" id="pv" aria-label="Ảnh trước">‹</button><button class="lk-side" id="nx" aria-label="Ảnh sau">›</button><button class="lk-side cmb" id="cmb" aria-label="Bình luận">💬</button>${mine ? '<button class="lk-side" id="rm" aria-label="Xóa">🗑️</button>' : ''}</div></div>
-      <aside class="lk-cm" id="cm"></aside></div>`;
-    const back = () => (el.querySelector('.lk-top a.on[href="#moments/friends"]') ? renderFriends() : grid());
-    $('#bk').onclick = back; $('#pv').onclick = () => open(i - 1); $('#nx').onclick = () => open(i + 1);
-    $('#cmb').onclick = () => $('#cm').classList.toggle('open');
-    if (mine) $('#rm').onclick = async () => {
-      if (!confirm('Xóa khoảnh khắc này?')) return;
-      try { await q(sb.from(TABLE).delete().eq('id', m.id)); await sb.storage.from(BUCKET).remove([m.path, m.thumb]); items = items.filter(x => x !== m); list.splice(i, 1); back(); } catch (e) { fail(e); }
-    };
+    closePanel();
+    if (first) {
+      $('#lk').onclick = null; mode('view');
+      $('#lk').innerHTML = `<div class="lk-stage"><div class="lk-bg"></div>
+        <div class="lk-main"><div class="lk-frame"><img alt=""><span class="lk-who"></span></div><p class="lk-date"></p>
+        <div class="lk-bar"><button class="lk-side" id="bk" aria-label="Về lưới">✕</button><button class="lk-side" id="pv" aria-label="Ảnh trước">‹</button><button class="lk-side" id="nx" aria-label="Ảnh sau">›</button><button class="lk-side cmb" id="cmb" aria-label="Bình luận">💬</button><button class="lk-side" id="rm" aria-label="Xóa">🗑️</button></div></div>
+        <aside class="lk-cm" id="cm"></aside></div>`;
+      $('#bk').onclick = back; $('#pv').onclick = () => open(viewing - 1); $('#nx').onclick = () => open(viewing + 1);
+      $('#cmb').onclick = () => $('#cm').classList.toggle('open');
+      $('#rm').onclick = async () => {
+        const c = list[viewing]; if (!confirm('Xóa khoảnh khắc này?')) return;
+        try { await q(sb.from(TABLE).delete().eq('id', c.id)); await sb.storage.from(BUCKET).remove([c.path, c.thumb]); items = items.filter(x => x !== c); fitems = fitems.filter(x => x !== c); list = list.filter(x => x !== c); back(); } catch (e) { fail(e); }
+      };
+    }
+    $('.lk-bg').style.backgroundImage = `url('${m.turl}')`;
+    const frame = $('.lk-frame'), img = frame.querySelector('img');
+    frame.querySelector('.lk-who').innerHTML = Social.av(owner) + esc(owner);
+    const old = frame.querySelector('.lk-pill'); if (old) old.remove();
+    if (m.caption) frame.insertAdjacentHTML('beforeend', `<p class="lk-pill s${m.style || 0}">${esc(m.caption)}</p>`);
+    $('.lk-date').textContent = when(m.created_at) + (m.only_me ? ' · 🔒' : '');
+    $('#rm').style.display = mine ? '' : 'none';
+    frame.classList.remove('slide'); void frame.offsetWidth; frame.classList.add('slide');
+    if (m.furl) { img.classList.remove('ld'); img.src = m.furl; } else { img.classList.add('ld'); img.src = m.turl; }
     try { await social; panel = Social.panel($('#cm'), m, owner, myName(), () => $('#cm').classList.remove('open')); }
     catch (e) { $('#cm').innerHTML = `<p class="muted" style="padding:16px">Chưa dùng được bình luận: ${esc(e.message)}<br>Hãy chạy file supabase/luu-tru-ban-be.sql.</p>`; }
-    try {
-      const { signedUrl } = await q(sb.storage.from(BUCKET).createSignedUrl(m.path, 3600));
-      if (viewing === i && $('.lk-frame img')) $('.lk-frame img').src = signedUrl;
-    } catch (e) { /* giữ ảnh nhỏ */ }
+    try {                                                   // chỉ thay ảnh nét khi đã giải mã xong, không bị nhảy
+      const u = await fullUrl(m), im = new Image(); im.src = u; await im.decode().catch(() => {});
+      if (viewing === i && list[i] === m) { img.src = u; img.classList.remove('ld'); }
+    } catch (e) { img.classList.remove('ld'); }
+    preload(i + 1); preload(i - 1);
   }
   let sx = null;
   document.addEventListener('keydown', e => {
     if (viewing < 0 || !el || !el.isConnected || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-    if (e.key === 'ArrowLeft') open(viewing - 1); if (e.key === 'ArrowRight') open(viewing + 1); if (e.key === 'Escape') $('#bk').click();
+    if (e.key === 'ArrowLeft') open(viewing - 1); if (e.key === 'ArrowRight') open(viewing + 1); if (e.key === 'Escape') back();
   });
   document.addEventListener('touchstart', e => { sx = viewing >= 0 && !e.target.closest('.lk-cm') ? e.touches[0].clientX : null; }, { passive: true });
   document.addEventListener('touchend', e => { if (sx === null || viewing < 0) return; const d = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(d) > 60) open(viewing + (d < 0 ? 1 : -1)); }, { passive: true });
