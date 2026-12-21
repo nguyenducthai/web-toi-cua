@@ -3,6 +3,7 @@ const TABS = [
   { id: 'overview', icon: 'overview', name: 'Tổng quan' },
   { id: 'study', icon: 'study', name: 'Học tập', desc: 'Ghi chú, lịch học, bài tập', soon: true },
   { id: 'read',  icon: 'read', name: 'Đọc sách', desc: 'Thư viện PDF và giờ đọc mỗi ngày' },
+  { id: 'press', icon: 'press', name: 'Tin tức', desc: 'Báo chí và thời tiết' },
   { id: 'moments', icon: 'moments', name: 'Lưu Trữ', desc: 'Khoảnh khắc kiểu Locket' },
   { id: 'mystic', icon: 'mystic', name: 'Li Kỳ', desc: 'Tử vi và Tarot' },
   { id: 'kids', icon: 'kids', name: 'For Kids', desc: 'Trò chơi cho bé' },
@@ -120,6 +121,7 @@ function route() {
   }
   Reading.unmount();
   if (t.id === 'moments') { v.className = 'view gamemode'; return Moments.mount(v, sb, user, parts); }
+  if (t.id === 'press') return Press.mount(v, parts);
   if (t.id === 'kids') return Kids.mount(v, parts);
   if (t.id === 'mystic') return Mystic.mount(v, parts);
   if (t.id === 'overview') {
