@@ -8,7 +8,7 @@ const TABS = [
   { id: 'mystic', icon: 'mystic', name: 'Li Kỳ', desc: 'Tử vi và Tarot' },
   { id: 'kids', icon: 'kids', name: 'For Kids', desc: 'Trò chơi cho bé' },
   { id: 'fun',   icon: 'fun', name: 'Giải trí', desc: 'Các trò chơi nhỏ' },
-  { id: 'work',  icon: 'work', name: 'Công việc', desc: 'Việc cần làm, dự án', soon: true }
+  { id: 'work',  icon: 'work', name: 'Công việc', desc: 'Meta Ads Coach: test, scale, creative' }
 ];
 const GAMES = [
   { id: 'noitu', icon: 'noitu', name: 'Nối Từ', desc: 'Nối từ tiếng Việt: chơi với Bot hoặc tạo phòng' },
@@ -121,6 +121,8 @@ function route() {
   }
   Reading.unmount();
   if (t.id === 'moments') { v.className = 'view gamemode'; return Moments.mount(v, sb, user, parts); }
+  if (t.id !== 'work') Work.unmount();
+  if (t.id === 'work') return Work.mount(v, sb, user);
   if (t.id === 'press') return Press.mount(v, parts);
   if (t.id === 'kids') return Kids.mount(v, parts);
   if (t.id === 'mystic') return Mystic.mount(v, parts);
