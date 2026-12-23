@@ -21,9 +21,10 @@
         <div class="kid-card soon-card"><span class="kid-emoji">🎈</span><b>Sắp có thêm</b><p>Các trò chơi mới cho bé sẽ xuất hiện ở đây.</p></div></div>`;
   }
 
-  function play(view, g) {
+  function play(view, g, back) {
+    back = back || ['#kids', '‹ Các trò chơi'];
     view.className = 'view gamemode';
-    view.innerHTML = `<div class="kids-play"><div class="kids-bar"><a class="back" href="#kids">‹ Các trò chơi</a><b>${g.emoji} ${esc(g.name)}</b>
+    view.innerHTML = `<div class="kids-play"><div class="kids-bar"><a class="back" href="${back[0]}">${back[1]}</a><b>${g.emoji} ${esc(g.name)}</b>
       <a class="back" href="${g.url}" target="_blank" rel="noopener" title="Mở toàn màn hình trong tab mới">⤢ Mở rộng</a></div>
       <div class="kids-frame"><p class="muted kids-wait">Đang mở ${esc(g.name)}…<br><small>Nếu màn hình trống, bấm “Mở rộng” để chơi trong tab mới.</small></p>
       <iframe title="${esc(g.name)}" src="${g.url}" allow="autoplay; fullscreen; accelerometer; gyroscope" allowfullscreen referrerpolicy="no-referrer"
@@ -31,5 +32,5 @@
       <p class="kids-credit">Tác giả · Made by <a href="${g.authorUrl}" target="_blank" rel="noopener">${esc(g.author)}</a> · <a href="${g.url}" target="_blank" rel="noopener">${esc(g.url.replace('https://', '').replace(/\/$/, ''))}</a></p></div>`;
   }
 
-  window.Kids = { mount(view, parts) { const g = GAMES.find(x => x.id === parts[0]); g ? play(view, g) : home(view); } };
+  window.Kids = { embed(view, g, back) { play(view, g, back); }, mount(view, parts) { const g = GAMES.find(x => x.id === parts[0]); g ? play(view, g) : home(view); } };
 })();

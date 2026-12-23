@@ -6,6 +6,7 @@
   const smile = (x, y) => `<path d="M${x - 3} ${y}q3 3.5 6 0" fill="none" ${st()}/>`;
   const svg = b => `<svg viewBox="0 0 48 48" aria-hidden="true">${b}</svg>`;
   window.ICON = {
+    dossier: svg(`<circle cx="21" cy="21" r="14" fill="#e8d7ff" ${st()}/><path d="M31.5 31.5L43 43" ${st()}/>${eyes(16, 26, 20)}${smile(21, 26)}`),
     press: svg(`<rect x="7" y="9" width="34" height="31" rx="6" fill="#9bd4ff" ${st()}/><path d="M13 16h22" ${st()}/>${eyes(18, 30, 26)}${smile(24, 33)}`),
     kids: svg(`<path d="M24 4l5.8 12 13.2 1.9-9.6 9.3 2.3 13.1L24 34.1l-11.7 6.2 2.3-13.1L5 17.9 18.2 16z" fill="#ffd93d" ${st()}/>${eyes(19, 29, 24)}${smile(24, 29)}`),
     moments: svg(`<path d="M24 42C8 30 5 18 13 11c5-3 9-1 11 4 2-5 6-7 11-4 8 7 5 19-11 31z" fill="#ffd93d" ${st()}/>${eyes(18, 30, 24)}${smile(24, 30)}`),

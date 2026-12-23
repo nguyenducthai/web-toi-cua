@@ -13,7 +13,9 @@ const TABS = [
 const GAMES = [
   { id: 'noitu', icon: 'noitu', name: 'Nối Từ', desc: 'Nối từ tiếng Việt: chơi với Bot hoặc tạo phòng' },
   { id: 'chess', icon: 'chess', name: 'Cờ Vua', desc: 'Đấu trí với máy hoặc bạn bè' },
-  { id: 'caro',  icon: 'caro', name: 'Cờ Caro', desc: 'Xếp 5 quân liên tiếp để thắng' }
+  { id: 'caro',  icon: 'caro', name: 'Cờ Caro', desc: 'Xếp 5 quân liên tiếp để thắng' },
+  { id: 'dossier', icon: 'dossier', name: 'Dossier', desc: 'Phá án trinh thám tiếng Việt: Biệt thự sương mù và các hồ sơ khác',
+    ext: { emoji: '🕵️', name: 'Dossier · Phá án trinh thám', url: 'https://dossiervn.com/', author: 'DOSSIER (dossiervn.com)', authorUrl: 'https://dossiervn.com/' } }
 ];
 
 const $ = s => document.querySelector(s);
@@ -105,10 +107,11 @@ function route() {
   const v = $('#view'), g = GAMES.find(x => x.id === id);
   v.className = g ? 'view gamemode' : 'view';
   if (id !== 'moments') Moments.unmount();
-  if (!g) GameKit.unmount();
+  if (!g || g.ext) GameKit.unmount();
   if (g) {                                   // màn hình game
     Reading.unmount();
     renderNav(g.id);
+    if (g.ext) { Kids.embed(v, g.ext, ['#fun', '‹ Giải trí']); return; }
     GameKit.mount(v, sb, user, displayName(user), g.id, pendingRoom);
     pendingRoom = null;
     return;

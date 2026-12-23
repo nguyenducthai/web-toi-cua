@@ -131,7 +131,7 @@
       bub.querySelector('.md').innerHTML = md(acc || '(Không có phản hồi)');
       st.msgs.push({ role: 'assistant', content: acc }); save('ads-chat-' + st.mode, st.msgs.slice(-30));
     } catch (err) {
-      if (err.name !== 'AbortError') bub.querySelector('.md').innerHTML = `<p class="wk-err">⚠️ ${esc(err.message)}</p>` + (/cấu hình/.test(err.message) ? '<p>Vào Vercel → Project → Settings → Environment Variables, thêm <code>ANTHROPIC_API_KEY</code>, <code>SUPABASE_URL</code>, <code>SUPABASE_ANON_KEY</code> rồi Redeploy.</p>' : '');
+      if (err.name !== 'AbortError') bub.querySelector('.md').innerHTML = `<p class="wk-err">⚠️ ${esc(err.message)}</p>` + (/cấu hình/.test(err.message) ? '<p>Vào Vercel → Project → Settings → Environment Variables, thêm <code>GEMINI_API_KEY</code> (miễn phí tại aistudio.google.com/apikey), <code>SUPABASE_URL</code> và <code>SUPABASE_ANON_KEY</code>, rồi Redeploy.</p>' : '');
       st.msgs.pop();
     }
     busy = false; const s = $('#wsend'); if (s) s.disabled = false; scroll();
