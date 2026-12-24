@@ -6,6 +6,10 @@
   const smile = (x, y) => `<path d="M${x - 3} ${y}q3 3.5 6 0" fill="none" ${st()}/>`;
   const svg = b => `<svg viewBox="0 0 48 48" aria-hidden="true">${b}</svg>`;
   window.ICON = {
+    g2048: svg(`<rect x="6" y="6" width="36" height="36" rx="10" fill="#ffd93d" ${st()}/>${eyes(18, 30, 21)}${smile(24, 29)}<path d="M15 36h18" ${st()}/>`),
+    snake: svg(`<path d="M8 36c0-9 8-6 12-12s-2-12 8-14c8-1 10 6 6 9" fill="none" stroke="#4ade80" stroke-width="9" stroke-linecap="round"/><circle cx="35" cy="17" r="8" fill="#4ade80" ${st()}/>${eyes(32, 38, 15)}`),
+    blocks: svg(`<rect x="6" y="28" width="12" height="12" rx="3" fill="#4cc9f0" ${st()}/><rect x="18" y="28" width="12" height="12" rx="3" fill="#ffd93d" ${st()}/><rect x="30" y="28" width="12" height="12" rx="3" fill="#ff6b6b" ${st()}/><rect x="18" y="10" width="12" height="12" rx="3" fill="#b388ff" ${st()}/>${eyes(21, 27, 15)}`),
+    mines: svg(`<circle cx="24" cy="26" r="14" fill="#3b4673" ${st()}/><path d="M24 8v6M10 14l4 4M38 14l-4 4M24 12c4-4 8 0 10-4" ${st()}/>${eyes(19, 29, 25)}${smile(24, 31)}`),
     dossier: svg(`<circle cx="21" cy="21" r="14" fill="#e8d7ff" ${st()}/><path d="M31.5 31.5L43 43" ${st()}/>${eyes(16, 26, 20)}${smile(21, 26)}`),
     press: svg(`<rect x="7" y="9" width="34" height="31" rx="6" fill="#9bd4ff" ${st()}/><path d="M13 16h22" ${st()}/>${eyes(18, 30, 26)}${smile(24, 33)}`),
     kids: svg(`<path d="M24 4l5.8 12 13.2 1.9-9.6 9.3 2.3 13.1L24 34.1l-11.7 6.2 2.3-13.1L5 17.9 18.2 16z" fill="#ffd93d" ${st()}/>${eyes(19, 29, 24)}${smile(24, 29)}`),
