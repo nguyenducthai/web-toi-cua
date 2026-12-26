@@ -70,17 +70,22 @@
     R.view.innerHTML = '<div class="gm"><p class="gm-wait">Đang chuẩn bị…</p></div>';
     if (R.def.load) await Progress.wait('Đang nạp từ điển', R.def.load());
     R.mode = 'solo'; R.keep = {};
-    R.G = R.def.newGame([{ id: R.user.id, name: R.name }, { id: 'bot', name: R.def.botName || 'Bot 🤖' }]);
+    R.G = R.def.newGame(soloPlayers());
     R.tick = setInterval(tick, 250);
     arm(); draw(); maybeBot();
   }
+  const isBot = id => /^bot/.test(String(id));
+  function soloPlayers() {                              // người chơi + 1 hoặc nhiều bot (def.botCount)
+    const n = R.def.botCount || 1;
+    return [{ id: R.user.id, name: R.name }].concat(Array.from({ length: n }, (_, k) => ({ id: n === 1 ? 'bot' : 'bot' + (k + 1), name: n === 1 ? (R.def.botName || 'Bot 🤖') : 'Bot ' + (k + 1) + ' 🤖' })));
+  }
   function maybeBot() {
-    const G = R.G; if (!G || G.over || G.turn !== 'bot') return;
+    const G = R.G; if (!G || G.over || !isBot(G.turn) || (R.mode === 'room' && !R.host)) return;
     clearTimeout(R.bt);
     R.bt = setTimeout(() => {
       if (R.G !== G || G.over) return;
-      const a = R.def.bot(G, 'bot') || { type: 'giveup', why: 'hết cách rồi' };
-      if (R.def.apply(G, 'bot', a)) R.def.apply(G, 'bot', { type: 'giveup', why: 'bí quá' });
+      const id = G.turn, a = R.def.bot(G, id) || { type: 'giveup', why: 'hết cách rồi' };
+      if (R.def.apply(G, id, a)) R.def.apply(G, id, R.def.botFail || { type: 'giveup', why: 'bí quá' });
       after();
     }, R.def.botDelay || 800);
   }
@@ -89,11 +94,11 @@
   async function enter(code, host) {
     R.view.innerHTML = '<div class="gm"><p class="gm-wait">Đang vào phòng…</p></div>';
     if (R.def.load) await Progress.wait('Đang nạp từ điển', R.def.load());
-    Object.assign(R, { mode: 'room', code, host, G: null, sawHost: host, keep: {} });
+    Object.assign(R, { mode: 'room', code, host, G: null, sawHost: host, keep: {}, bots: [] });
     const ch = R.sb.channel(R.def.id + '-' + code, { config: { broadcast: { self: true }, presence: { key: R.user.id } } });
     R.ch = ch;
     ch.on('presence', { event: 'sync' }, onSync)
-      .on('broadcast', { event: 'state' }, ({ payload }) => { if (R.host) return; R.G = payload.G; R.recv = Date.now(); draw(); })
+      .on('broadcast', { event: 'state' }, ({ payload }) => { if (R.host) return; R.G = payload.G; R.bots = payload.bots || []; R.recv = Date.now(); draw(); })
       .on('broadcast', { event: 'reject' }, ({ payload }) => { if (payload.id === R.user.id) say(payload.msg); })
       .on('broadcast', { event: 'act' }, ({ payload }) => { if (R.host) hostApply(payload.id, payload.a); })
       .subscribe(async st => {
@@ -111,7 +116,7 @@
     if (!R.host && R.sawHost && !hostHere) return toHub('Chủ phòng đã rời nên phòng đã đóng.');
     if (R.host && R.G && !R.G.over) {
       const ids = new Set(R.pres.map(p => p.id)); let changed = false;
-      R.G.players.forEach(p => { if (!R.G.over && !p.out && !ids.has(p.id)) { R.def.apply(R.G, p.id, { type: 'giveup', why: 'đã rời phòng' }); changed = true; } });
+      R.G.players.forEach(p => { if (!R.G.over && !p.out && !isBot(p.id) && !ids.has(p.id)) { R.def.apply(R.G, p.id, { type: 'giveup', why: 'đã rời phòng' }); changed = true; } });
       if (changed) return after();
     }
     if (R.host) pub();
@@ -119,7 +124,7 @@
   }
   function pub() {
     if (R.G && !R.G.over && R.def.turnSec) R.G.ms = Math.max(0, R.dl - Date.now());
-    R.ch.send({ type: 'broadcast', event: 'state', payload: { G: R.G } });
+    R.ch.send({ type: 'broadcast', event: 'state', payload: { G: R.G, bots: R.bots || [] } });
   }
   function hostApply(id, a) {
     if (!R.G || R.G.over) return 'Ván đã kết thúc.';
@@ -132,7 +137,7 @@
   function after() {
     if (R.G.over) clearTimeout(R.to); else arm();
     if (R.mode === 'room') pub();
-    draw(); if (R.mode === 'solo') maybeBot();
+    draw(); maybeBot();
   }
   function arm() {
     const s = R.def.turnSec; if (!s || !R.G || R.G.over) return;
@@ -166,9 +171,10 @@
     const mid = esc(d.name) + (room ? ` <span class="rcode">Phòng ${R.code}</span><button class="pill sm" id="gCopy">Chép link mời</button>` : '');
     let body;
     if (room && !G) {                                   // phòng chờ
-      const chips = R.pres.map(p => chip({ id: p.id, name: p.name }, false, p.id === hostId)).join('');
-      body = `<div class="gm-players">${chips}</div><div class="panel center"><p>${R.pres.length} người trong phòng. Gửi mã <b class="bigcode">${R.code}</b> cho bạn bè để cùng vào.</p>
-        ${R.host ? `<button class="btn-play" id="gStart" ${R.pres.length < d.min ? 'disabled' : ''}>Bắt đầu${d.min > 1 ? ' (cần ít nhất ' + d.min + ' người)' : ''}</button>` : '<p class="muted">Đang chờ chủ phòng bắt đầu…</p>'}</div>`;
+      const bots = R.bots || [], total = R.pres.length + bots.length;
+      const chips = R.pres.map(p => chip({ id: p.id, name: p.name }, false, p.id === hostId)).join('') + bots.map((b, k) => chip({ id: b, name: 'Bot ' + (k + 1) + ' 🤖' }, false, false)).join('');
+      body = `<div class="gm-players">${chips}</div><div class="panel center"><p>${total} người trong phòng. Gửi mã <b class="bigcode">${R.code}</b> cho bạn bè để cùng vào.</p>
+        ${R.host && d.bots ? `<p><button class="pill" id="gAddBot" ${total >= d.max ? 'disabled' : ''}>＋ Thêm Bot</button> <button class="pill" id="gDelBot" ${bots.length ? '' : 'disabled'}>− Bớt Bot</button></p>` : ''}${R.host ? `<button class="btn-play" id="gStart" ${total < d.min ? 'disabled' : ''}>Bắt đầu${d.min > 1 ? ' (cần ít nhất ' + d.min + ' người)' : ''}</button>` : '<p class="muted">Đang chờ chủ phòng bắt đầu…</p>'}</div>`;
     } else {
       const inGame = G.players.some(p => p.id === me && !p.out), mine = inGame && !G.over && G.turn === me;
       const chips = G.players.map(p => chip(p, !G.over && G.turn === p.id, p.id === hostId)).join('');
@@ -189,11 +195,14 @@
     $('#gFs').onclick = toggleFs;
     if ($('#gCopy')) $('#gCopy').onclick = e => navigator.clipboard.writeText(location.origin + '/?game=' + d.id + '&room=' + R.code).then(() => { e.target.textContent = 'Đã chép ✓'; }).catch(() => { e.target.textContent = 'Mã: ' + R.code; });
     if ($('#gStart')) $('#gStart').onclick = () => {
-      R.G = d.newGame(R.pres.slice(0, d.max).map(p => ({ id: p.id, name: p.name }))); R.keep = {}; arm(); pub(); draw();
+      const roster = R.pres.map(p => ({ id: p.id, name: p.name })).concat((R.bots || []).map((b, k) => ({ id: b, name: 'Bot ' + (k + 1) + ' 🤖' }))).slice(0, d.max);
+      R.G = d.newGame(roster); R.keep = {}; arm(); pub(); draw(); maybeBot();
     };
+    if ($('#gAddBot')) $('#gAddBot').onclick = () => { R.bots.push('bot' + (R.bots.length + 1)); pub(); draw(); };
+    if ($('#gDelBot')) $('#gDelBot').onclick = () => { R.bots.pop(); pub(); draw(); };
     if ($('#gAgain')) $('#gAgain').onclick = () => {
       R.keep = {};
-      if (R.mode === 'solo') { clearTimeout(R.to); R.G = d.newGame([{ id: me, name: R.name }, { id: 'bot', name: d.botName || 'Bot 🤖' }]); arm(); draw(); maybeBot(); }
+      if (R.mode === 'solo') { clearTimeout(R.to); R.G = d.newGame(soloPlayers()); arm(); draw(); maybeBot(); }
       else { R.G = null; pub(); draw(); }
     };
     if ($('#gGive')) $('#gGive').onclick = () => { if (confirm('Bạn chắc chắn muốn đầu hàng?')) doAct({ type: 'giveup', why: 'đã đầu hàng' }); };

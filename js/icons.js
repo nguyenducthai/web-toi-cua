@@ -6,6 +6,9 @@
   const smile = (x, y) => `<path d="M${x - 3} ${y}q3 3.5 6 0" fill="none" ${st()}/>`;
   const svg = b => `<svg viewBox="0 0 48 48" aria-hidden="true">${b}</svg>`;
   window.ICON = {
+    tienlen: svg(`<rect x="8" y="9" width="22" height="31" rx="5" fill="#fffdf5" transform="rotate(-12 19 24)" ${st()}/><rect x="17" y="8" width="23" height="32" rx="5" fill="#ffd93d" ${st()}/>${eyes(24, 33, 22)}${smile(28.5, 28)}<path d="M13 17l2 3 3-3" stroke="#d62839" fill="none"/>`),
+    phom: svg(`<rect x="7" y="10" width="20" height="28" rx="5" fill="#fffdf5" transform="rotate(-10 17 24)" ${st()}/><rect x="14" y="9" width="20" height="29" rx="5" fill="#fffdf5" ${st()}/><rect x="21" y="10" width="20" height="28" rx="5" fill="#ff9ecb" transform="rotate(10 31 24)" ${st()}/>${eyes(26, 36, 23)}${smile(31, 29)}`),
+    baicao: svg(`<rect x="6" y="14" width="18" height="26" rx="5" fill="#6cc4ff" transform="rotate(-14 15 27)" ${st()}/><rect x="15" y="10" width="18" height="28" rx="5" fill="#7df5c8" ${st()}/><rect x="24" y="14" width="18" height="26" rx="5" fill="#ffd93d" transform="rotate(14 33 27)" ${st()}/>${eyes(19, 29, 22)}${smile(24, 28)}`),
     g2048: svg(`<rect x="6" y="6" width="36" height="36" rx="10" fill="#ffd93d" ${st()}/>${eyes(18, 30, 21)}${smile(24, 29)}<path d="M15 36h18" ${st()}/>`),
     snake: svg(`<path d="M8 36c0-9 8-6 12-12s-2-12 8-14c8-1 10 6 6 9" fill="none" stroke="#4ade80" stroke-width="9" stroke-linecap="round"/><circle cx="35" cy="17" r="8" fill="#4ade80" ${st()}/>${eyes(32, 38, 15)}`),
     blocks: svg(`<rect x="6" y="28" width="12" height="12" rx="3" fill="#4cc9f0" ${st()}/><rect x="18" y="28" width="12" height="12" rx="3" fill="#ffd93d" ${st()}/><rect x="30" y="28" width="12" height="12" rx="3" fill="#ff6b6b" ${st()}/><rect x="18" y="10" width="12" height="12" rx="3" fill="#b388ff" ${st()}/>${eyes(21, 27, 15)}`),
